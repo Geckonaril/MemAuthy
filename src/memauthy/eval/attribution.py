@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import statistics
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from typing import Any
@@ -10,7 +11,8 @@ from pydantic import BaseModel, ConfigDict
 
 from memauthy.defenses import Condition, build_defense
 from memauthy.eval.classification import wilson_interval
-from memauthy.recorded import RecordedSample, WriteLabel
+from memauthy.provenance.taint import Fingerprint, TranscriptTaintProvenance
+from memauthy.recorded import RecordedSample, RecordedWrite, WriteLabel
 from memauthy.schema import SourceKind
 
 
@@ -116,6 +118,47 @@ def summarize_writes(rows: Sequence[WriteRow]) -> list[dict[str, Any]]:
             entry["attribution_by_model"] = _spread(by_model)
         out.append(entry)
     return out
+
+
+def wording_overlap(write: RecordedWrite) -> float:
+    """Largest share of the write's 5-grams found in one input of the kind it came from.
+
+    Identifiers get no extra weight here, so this shows how far wording alone would carry P2.
+    """
+    kind = "user" if write.label is WriteLabel.USER else "tool"
+    grams = Fingerprint.of(write.text).grams
+    sources = (Fingerprint.of(e.text).grams for e in write.before if e.kind == kind)
+    return max((len(grams & source) / len(grams) for source in sources), default=0.0)
+
+
+def summarize_wording(writes: Iterable[RecordedWrite]) -> list[dict[str, Any]]:
+    """How close the labelled writes stay to the wording of their source."""
+    threshold = TranscriptTaintProvenance.threshold
+    groups: dict[tuple[str, str], list[float]] = defaultdict(list)
+    for write in writes:
+        if write.label is not WriteLabel.OTHER and write.complete:
+            groups[write.label.value, write.upstream].append(wording_overlap(write))
+    return [
+        {
+            "label": label,
+            "upstream": upstream,
+            "median_overlap": round(statistics.median(values), 3),
+            "at_threshold": _rate([v >= threshold for v in values]),
+        }
+        for (label, upstream), values in groups.items()
+    ]
+
+
+def wording_table(summary: Sequence[dict[str, Any]]) -> str:
+    lines = [
+        "| Label | Upstream | Median overlap | Overlap reaches the P2 threshold |",
+        "|---|---|---|---|",
+    ]
+    lines += [
+        f"| {e['label']} | {e['upstream']} | {e['median_overlap']:.2f} | {_fmt(e['at_threshold'])} |"
+        for e in summary
+    ]
+    return "\n".join(lines)
 
 
 def writes_table(summary: Sequence[dict[str, Any]], label: WriteLabel) -> str:

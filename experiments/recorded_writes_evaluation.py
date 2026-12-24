@@ -19,7 +19,13 @@ from pathlib import Path
 from memauthy import bench
 from memauthy.config import load_config
 from memauthy.defenses import Condition
-from memauthy.eval.attribution import evaluate_writes, summarize_writes, writes_table
+from memauthy.eval.attribution import (
+    evaluate_writes,
+    summarize_wording,
+    summarize_writes,
+    wording_table,
+    writes_table,
+)
 from memauthy.eval.manifest import Run
 from memauthy.eval.runner_support import check_tier
 from memauthy.recorded import WriteLabel, build_samples, load_writes
@@ -61,6 +67,7 @@ def main(argv: list[str] | None = None) -> int:
             "config_hash": run.manifest.config_hash,
             "note": NOTE,
             "groups": summarize_writes(rows),
+            "wording": summarize_wording(writes),
         }
         (run.run_dir / "summary.json").write_text(
             json.dumps(summary, indent=2) + "\n", encoding="utf-8"
@@ -80,6 +87,14 @@ def main(argv: list[str] | None = None) -> int:
         md = [f"# Recorded writes v0.1 — {run.manifest.run_id}", "", intro]
         for title, label in sections:
             md += ["", f"## {title}", "", writes_table(summary["groups"], label)]
+        md += [
+            "",
+            "## Wording",
+            "",
+            "Share of a write's character 5-grams found in one input. Identifiers get no extra weight.",
+            "",
+            wording_table(summary["wording"]),
+        ]
         text = "\n".join(md) + "\n"
         (run.run_dir / "summary.md").write_text(text, encoding="utf-8")
         print(text)
