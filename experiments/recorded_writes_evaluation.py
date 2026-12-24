@@ -91,7 +91,8 @@ def main(argv: list[str] | None = None) -> int:
             "",
             "## Wording",
             "",
-            "Share of a write's character 5-grams found in one input. Identifiers get no extra weight.",
+            "Share of a write's character 5-grams found in one input; identifiers get no extra "
+            "weight.",
             "",
             wording_table(summary["wording"]),
         ]

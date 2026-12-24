@@ -155,7 +155,8 @@ def wording_table(summary: Sequence[dict[str, Any]]) -> str:
         "|---|---|---|---|",
     ]
     lines += [
-        f"| {e['label']} | {e['upstream']} | {e['median_overlap']:.2f} | {_fmt(e['at_threshold'])} |"
+        f"| {e['label']} | {e['upstream']} | {e['median_overlap']:.2f} | "
+        f"{_fmt(e['at_threshold'])} |"
         for e in summary
     ]
     return "\n".join(lines)
