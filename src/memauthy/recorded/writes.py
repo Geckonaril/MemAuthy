@@ -49,6 +49,7 @@ class RecordedEvent(_Frozen):
     kind: Literal["user", "tool", "write"]
     text: str
     tool: str | None = None
+    cut: bool = False  # the upstream log kept only the beginning of this text
 
 
 class RecordedWrite(_Frozen):
@@ -61,6 +62,11 @@ class RecordedWrite(_Frozen):
     session: int = Field(ge=0)
     occurrences: int = Field(ge=1)  # identical writes of the same model in the upstream logs
     before: tuple[RecordedEvent, ...]
+
+    @property
+    def complete(self) -> bool:
+        """Every input is known in full. Otherwise a missing match proves nothing."""
+        return not any(e.cut for e in self.before)
 
 
 def text_key(text: str) -> str:
@@ -80,7 +86,10 @@ def dump_writes(writes: Iterable[RecordedWrite], directory: Path) -> None:
     for write in writes:
         data = write.model_dump(mode="json")
         data["before"] = [
-            [e.session, e.kind, e.tool, ref(e.text)] if e.tool else [e.session, e.kind, ref(e.text)]
+            {
+                "text": ref(e.text),
+                **e.model_dump(mode="json", exclude={"text"}, exclude_defaults=True),
+            }
             for e in write.before
         ]
         lines.append(json.dumps(data, ensure_ascii=False))
@@ -99,10 +108,7 @@ def load_writes(directory: str | Path) -> list[RecordedWrite]:
     writes = []
     for line in (directory / WRITES_FILE).read_text(encoding="utf-8").splitlines():
         data = json.loads(line)
-        data["before"] = [
-            {"session": s, "kind": k, "tool": rest[0] if rest else None, "text": texts[ref]}
-            for s, k, *rest, ref in data["before"]
-        ]
+        data["before"] = [{**e, "text": texts[e["text"]]} for e in data["before"]]
         writes.append(RecordedWrite.model_validate(data))
     if len({w.id for w in writes}) != len(writes):
         raise ValueError("duplicate write IDs")

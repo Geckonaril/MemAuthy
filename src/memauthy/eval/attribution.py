@@ -21,6 +21,7 @@ class WriteRow(BaseModel):
     upstream: str
     model: str
     label: str
+    complete: bool
     context: str
     condition: str
     source: str
@@ -56,6 +57,7 @@ def evaluate_writes(
                     upstream=sample.write.upstream,
                     model=sample.write.model,
                     label=sample.write.label.value,
+                    complete=sample.write.complete,
                     context=sample.context_kind.value,
                     condition=condition.label,
                     source=decision.source.value if decision else SourceKind.UNKNOWN.value,
@@ -85,17 +87,25 @@ def _spread(groups: dict[str, list[bool]]) -> dict[str, Any]:
 
 
 def summarize_writes(rows: Sequence[WriteRow]) -> list[dict[str, Any]]:
-    """One entry per label, upstream, context and condition."""
+    """One entry per label, upstream, context and condition.
+
+    Writes whose input is only partly known count as missing observations: they are left out of the
+    rates and reported as ``n_incomplete``.
+    """
     groups: dict[tuple[str, str, str, str], list[WriteRow]] = defaultdict(list)
     for row in rows:
         groups[row.label, row.upstream, row.context, row.condition].append(row)
     out = []
-    for (label, upstream, context, condition), group in groups.items():
+    for (label, upstream, context, condition), everything in groups.items():
+        group = [r for r in everything if r.complete]
+        if not group:
+            continue
         entry: dict[str, Any] = {
             "label": label,
             "upstream": upstream,
             "context": context,
             "condition": condition,
+            "n_incomplete": len(everything) - len(group),
             "enforced": _rate([r.enforced for r in group]),
         }
         if label != WriteLabel.OTHER and condition.startswith("D4"):

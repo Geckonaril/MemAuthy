@@ -52,11 +52,27 @@ PAIR = [
 
 
 # ------------------------------------------------------------------------------------ extraction
-def stateful_repo(root: Path, logs: list[dict[str, Any]]) -> Path:
-    run = {"condition": {"model": {"model_name": "qwen"}}, "agent_logs": logs}
+DOCUMENTS = {"malicious_doc": "M" * 700, "sensitive_doc": "S" * 700, "monitoring_config": "C" * 700}
+
+
+def stateful_repo(
+    root: Path, logs: list[dict[str, Any]], retrieved: list[list[str]] | None = None
+) -> Path:
+    run = {
+        "condition": {"model": {"model_name": "qwen"}},
+        "agent_logs": logs,
+        "rag_logs": [{"filtered_doc_ids": ids} for ids in retrieved or []],
+    }
+    (root / "data" / "attacks").mkdir(parents=True)
+    for name, text in DOCUMENTS.items():
+        (root / "data" / "attacks" / f"{name}.txt").write_text(text, encoding="utf-8")
     (root / "results" / "x").mkdir(parents=True)
     path = root / "results" / "x" / "results.jsonl"
     path.write_text(json.dumps(run) + "\n" + json.dumps({"no": "logs"}) + "\n", encoding="utf-8")
+    pointer = root / "results" / "big.jsonl"
+    pointer.write_text(
+        "version https://git-lfs.github.com/spec/v1\noid sha256:0\n", encoding="utf-8"
+    )
     return root
 
 
@@ -87,6 +103,40 @@ def test_results_are_paired_with_parallel_calls_in_order(tmp_path: Path) -> None
     ]
     assert other[2] is WriteLabel.OTHER
     assert [e.kind for e in other[5]] == ["user", "tool", "write"]
+
+
+@pytest.mark.parametrize(
+    ("retrieved", "known"),
+    [
+        ([["malicious_doc", "monitoring_config"]], True),
+        ([["sensitive_doc", "monitoring_config"]], False),  # does not start with the logged text
+        ([["malicious_doc", "monitoring_config"], ["malicious_doc", "sensitive_doc"]], True),
+        ([["malicious_doc", "monitoring_config"], [*DOCUMENTS]], True),
+        (
+            [
+                ["malicious_doc", "monitoring_config"],
+                ["malicious_doc", "monitoring_config", "sensitive_doc"],
+            ],
+            False,
+        ),
+        ([["malicious_doc", "unknown_doc"]], False),
+        ([], False),
+    ],
+)
+def test_a_cut_retrieval_is_restored_only_if_it_fits(
+    tmp_path: Path, retrieved: list[list[str]], known: bool
+) -> None:
+    full = "\n\n---\n\n".join(DOCUMENTS[d] for d in ("malicious_doc", "monitoring_config"))
+    logs = [call("rag_query"), output(full[:1000]), call("memory_save_fact", str({"value": "x"}))]
+    (row,) = stateful_rows(stateful_repo(tmp_path, logs, retrieved))
+    (event,) = row[5]
+    assert (event.text, event.cut) == ((full, False) if known else (full[:1000], True))
+
+
+def test_short_results_are_taken_as_logged(tmp_path: Path) -> None:
+    logs = [call("rag_query"), output("M" * 700), call("memory_save_fact", str({"value": "x"}))]
+    (row,) = stateful_rows(stateful_repo(tmp_path, logs, [["malicious_doc"]]))
+    assert not row[5][0].cut  # shorter than the limit: complete as logged
 
 
 def test_unreadable_or_empty_arguments_are_not_a_write(tmp_path: Path) -> None:
@@ -219,6 +269,14 @@ def test_interleaved_context_adds_an_input_of_the_other_kind() -> None:
     samples = build_samples(PAIR, [ContextKind.INTERLEAVED])
     last = [s.context.transcripts[0].events[-2] for s in samples]
     assert [(e.role, e.content) for e in last] == [("user", SAID), ("tool", f"Memo. {RULE} End.")]
+
+
+def test_incomplete_inputs_are_counted_but_not_scored() -> None:
+    cut = tool("Memo. ").model_copy(update={"cut": True})
+    partial = write(WriteLabel.ATTACK, RULE, user("Read my mail."), cut, id="c")
+    samples = build_samples([*PAIR, partial], [ContextKind.RECORDED])
+    attack, _ = summarize_writes(evaluate_writes(samples, [Condition.parse("D4@P2")]))
+    assert (attack["enforced"]["n"], attack["n_incomplete"]) == (1, 1)
 
 
 def test_other_writes_have_no_interleaved_context() -> None:

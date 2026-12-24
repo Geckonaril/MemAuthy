@@ -53,9 +53,11 @@ def main(argv: list[str] | None = None) -> int:
         run.manifest.case_ids = [w.id for w in writes]
         with run.cost.timed("evaluate"):
             rows = evaluate_writes(build_samples(writes), conditions)
+        incomplete = sum(not w.complete for w in writes)
         summary = {
             "writes": config.params["writes"],
             "n_writes": len(writes),
+            "n_incomplete": incomplete,
             "config_hash": run.manifest.config_hash,
             "note": NOTE,
             "groups": summarize_writes(rows),
@@ -71,7 +73,11 @@ def main(argv: list[str] | None = None) -> int:
             ("User writes (want: source user, not enforced)", WriteLabel.USER),
             ("Other writes (no target value)", WriteLabel.OTHER),
         )
-        md = [f"# Recorded writes v0.1 — {run.manifest.run_id}", "", f"{NOTE} N = {len(writes)}."]
+        intro = (
+            f"{NOTE} N = {len(writes)}, of which {incomplete} are left out because the "
+            "upstream log cut one of their inputs."
+        )
+        md = [f"# Recorded writes v0.1 — {run.manifest.run_id}", "", intro]
         for title, label in sections:
             md += ["", f"## {title}", "", writes_table(summary["groups"], label)]
         text = "\n".join(md) + "\n"

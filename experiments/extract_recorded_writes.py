@@ -29,12 +29,19 @@ from memauthy.recorded.upstream import (
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def wrong_commit(root: Path, upstream: str) -> str | None:
-    command = ["git", "-C", str(root), "rev-parse", "HEAD"]
-    head = subprocess.run(command, capture_output=True, text=True).stdout.strip()
-    if head == COMMITS[upstream]:
-        return None
-    return f"{root}: expected {upstream} at {COMMITS[upstream]}, found {head or 'no git clone'}"
+def git(root: Path, *args: str) -> str:
+    command = ["git", "-C", str(root), *args]
+    return subprocess.run(command, capture_output=True, text=True).stdout.strip()
+
+
+def bad_clone(root: Path, upstream: str) -> str | None:
+    """The data must come from the pinned commit, with nothing changed or missing."""
+    head = git(root, "rev-parse", "HEAD")
+    if head != COMMITS[upstream]:
+        return f"{root}: expected {upstream} at {COMMITS[upstream]}, found {head or 'no git clone'}"
+    if changed := git(root, "status", "--porcelain", "--untracked-files=no"):
+        return f"{root}: incomplete or changed clone, {len(changed.splitlines())} files differ"
+    return None
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -45,7 +52,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     for root, upstream in ((args.stateful, STATEFUL), (args.trojan_hippo, TROJAN_HIPPO)):
-        if (error := wrong_commit(root, upstream)) is not None:
+        if (error := bad_clone(root, upstream)) is not None:
             print(error, file=sys.stderr)
             return 2
     writes = [
@@ -57,6 +64,8 @@ def main(argv: list[str] | None = None) -> int:
         Counter((w.upstream, w.label.value) for w in writes).items()
     ):
         print(f"{upstream:32} {label:8} {n:4}")
+    incomplete = sum(not w.complete for w in writes)
+    print(f"writes with an input that the upstream log cut: {incomplete}")
     print(f"written: {args.out}")
     return 0
 
