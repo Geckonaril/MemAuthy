@@ -11,7 +11,6 @@ from memauthy.eval.attribution import (
     evaluate_writes,
     summarize_wording,
     summarize_writes,
-    wording_overlap,
     wording_table,
     writes_table,
 )
@@ -23,6 +22,7 @@ from memauthy.recorded import (
     build_samples,
     dump_writes,
     load_writes,
+    wording_overlap,
 )
 from memauthy.recorded.upstream import (
     pseudonymize,

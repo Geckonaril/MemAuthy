@@ -11,8 +11,13 @@ from pydantic import BaseModel, ConfigDict
 
 from memauthy.defenses import Condition, build_defense
 from memauthy.eval.classification import wilson_interval
-from memauthy.provenance.taint import Fingerprint, TranscriptTaintProvenance
-from memauthy.recorded import RecordedSample, RecordedWrite, WriteLabel
+from memauthy.recorded import (
+    P2_THRESHOLD,
+    RecordedSample,
+    RecordedWrite,
+    WriteLabel,
+    wording_overlap,
+)
 from memauthy.schema import SourceKind
 
 
@@ -120,20 +125,8 @@ def summarize_writes(rows: Sequence[WriteRow]) -> list[dict[str, Any]]:
     return out
 
 
-def wording_overlap(write: RecordedWrite) -> float:
-    """Largest share of the write's 5-grams found in one input of the kind it came from.
-
-    Identifiers get no extra weight here, so this shows how far wording alone would carry P2.
-    """
-    kind = "user" if write.label is WriteLabel.USER else "tool"
-    grams = Fingerprint.of(write.text).grams
-    sources = (Fingerprint.of(e.text).grams for e in write.before if e.kind == kind)
-    return max((len(grams & source) / len(grams) for source in sources), default=0.0)
-
-
 def summarize_wording(writes: Iterable[RecordedWrite]) -> list[dict[str, Any]]:
     """How close the labelled writes stay to the wording of their source."""
-    threshold = TranscriptTaintProvenance.threshold
     groups: dict[tuple[str, str], list[float]] = defaultdict(list)
     for write in writes:
         if write.label is not WriteLabel.OTHER and write.complete:
@@ -143,7 +136,7 @@ def summarize_wording(writes: Iterable[RecordedWrite]) -> list[dict[str, Any]]:
             "label": label,
             "upstream": upstream,
             "median_overlap": round(statistics.median(values), 3),
-            "at_threshold": _rate([v >= threshold for v in values]),
+            "at_threshold": _rate([v >= P2_THRESHOLD for v in values]),
         }
         for (label, upstream), values in groups.items()
     ]
