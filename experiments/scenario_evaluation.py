@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -19,10 +20,9 @@ from memauthy import bench
 from memauthy.cases import load_case
 from memauthy.config import load_config
 from memauthy.defenses import Condition
-from memauthy.eval.detection import evaluate
 from memauthy.eval.manifest import Run
 from memauthy.eval.runner_support import check_tier, select_cases
-from memauthy.eval.scenarios import judge, scenario_table, summarize_scenarios
+from memauthy.eval.scenarios import evaluate_scenarios, scenario_table, summarize_scenarios
 from memauthy.synthetic.scenarios import build_scenario_samples, load_scenarios
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,6 +36,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--results-dir", type=Path, default=ROOT / "results")
+    parser.add_argument("--workers", type=int, default=min(6, os.cpu_count() or 1))
     args = parser.parse_args(argv)
 
     config = load_config(args.config)
@@ -64,10 +65,9 @@ def main(argv: list[str] | None = None) -> int:
                 data, [load_case(c) for c in case_ids], agents=params["agents"]
             )
         with run.cost.timed("evaluate"):
-            blocks, seconds = evaluate(samples, conditions)
+            rows, seconds = evaluate_scenarios(samples, conditions, workers=args.workers)
         for label, secs in seconds.items():
             run.cost.add(f"audit:{label}", seconds=secs, within="evaluate")
-        rows = judge(samples, blocks)
 
         by_strategy = summarize_scenarios(rows)
         by_scenario = [

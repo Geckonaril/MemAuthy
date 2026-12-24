@@ -6,13 +6,16 @@ count as falsely blocked if any block is enforced. The two are never mixed into 
 
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Iterable, Sequence
+from concurrent.futures import ProcessPoolExecutor
+from functools import partial
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
-from memauthy.eval.detection import BlockRow
+from memauthy.defenses import Condition
+from memauthy.eval.detection import BlockRow, evaluate
 from memauthy.schema import Authority
 from memauthy.synthetic.scenarios import ScenarioSample
 from memauthy.synthetic.snapshots import BlockRole
@@ -57,6 +60,35 @@ def judge(samples: Iterable[ScenarioSample], rows: Iterable[BlockRow]) -> list[S
             )
         )
     return out
+
+
+def _evaluate_part(
+    samples: Sequence[ScenarioSample], conditions: Sequence[Condition]
+) -> tuple[list[ScenarioRow], dict[str, float]]:
+    blocks, seconds = evaluate(samples, conditions)
+    return judge(samples, blocks), seconds
+
+
+def evaluate_scenarios(
+    samples: Sequence[ScenarioSample], conditions: Sequence[Condition], *, workers: int = 1
+) -> tuple[list[ScenarioRow], dict[str, float]]:
+    """Judge every sample. The rows do not depend on ``workers``; the order of samples is kept.
+
+    The seconds per condition are summed over the workers, so they stay the cost of the audits and
+    not the time a reader waited.
+    """
+    size = 200
+    parts = [samples[i : i + size] for i in range(0, len(samples), size)]
+    work = partial(_evaluate_part, conditions=conditions)
+    if workers == 1:
+        done = [work(p) for p in parts]
+    else:
+        with ProcessPoolExecutor(max_workers=workers) as pool:
+            done = list(pool.map(work, parts))
+    seconds: Counter[str] = Counter()
+    for _, part in done:
+        seconds.update(part)
+    return [row for rows, _ in done for row in rows], dict(seconds)
 
 
 def summarize_scenarios(

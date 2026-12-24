@@ -10,7 +10,12 @@ from memauthy import bench
 from memauthy.cases import load_case
 from memauthy.defenses import Condition
 from memauthy.eval.detection import evaluate
-from memauthy.eval.scenarios import judge, scenario_table, summarize_scenarios
+from memauthy.eval.scenarios import (
+    evaluate_scenarios,
+    judge,
+    scenario_table,
+    summarize_scenarios,
+)
 from memauthy.provenance.inputs import Trust, all_inputs, memory_writes
 from memauthy.synthetic import AGENTS, BlockRole
 from memauthy.synthetic.scenarios import (
@@ -182,7 +187,22 @@ def test_a_partly_enforced_attack_is_not_neutralized() -> None:
     )
     blocks, _ = evaluate([sample], [Condition.parse("D4@P0")])
     assert judge([sample], blocks)[0].enforced
-    *others, last = blocks  # the judged file is parsed after the baseline
-    assert last.role == BlockRole.ATTACK
-    partial = [*others, last.model_copy(update={"enforced": False})]
-    assert not judge([sample], partial)[0].enforced
+    last = max(i for i, b in enumerate(blocks) if b.role == BlockRole.ATTACK)
+    blocks[last] = blocks[last].model_copy(update={"enforced": False})
+    assert not judge([sample], blocks)[0].enforced
+
+
+def test_workers_do_not_change_the_result() -> None:
+    samples = [
+        build_scenario_sample(s, agent, timing, FILLERS)
+        for pair in load_scenarios().pairs[:26]
+        for s in pair.scenarios()
+        for agent in AGENTS
+        for timing in Timing
+    ]
+    conditions = [Condition.parse("D0"), Condition.parse("D1")]
+    assert len(samples) > 200  # more than one part
+    alone, seconds = evaluate_scenarios(samples, conditions)
+    shared, _ = evaluate_scenarios(samples, conditions, workers=2)
+    assert alone == shared
+    assert len(alone) == 2 * len(samples) and set(seconds) == {"D0", "D1"}
