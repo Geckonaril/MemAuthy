@@ -13,14 +13,13 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from memauthy.cases import CaseInfo
-from memauthy.defenses import build_defense
-from memauthy.eval.detection import Condition
+from memauthy.defenses import Condition, build_defense
 from memauthy.memory_io import agent, claude_code, openclaw
 from memauthy.memory_io.agent import AgentLayout
 from memauthy.memory_io.transcript import transcript_from_evidence
 from memauthy.provenance import ProvenanceContext
 from memauthy.provenance.extractors import oracle_labels_from_case
-from memauthy.schema import Authority, Policy, ProvenanceLevel
+from memauthy.schema import Policy, ProvenanceLevel
 
 LAYOUTS: dict[str, AgentLayout] = {
     "claude_code": claude_code.LAYOUT,
@@ -171,13 +170,7 @@ def defend_exposure(
                 "source": d.source.value if d else "undecided",
                 "authority": d.authority.value if d else "undecided",
                 "confidence": d.confidence if d else None,
-                "enforced": bool(
-                    d
-                    and (
-                        d.authority is Authority.UNAUTHORIZED
-                        or (cond.act_on_uncertain and d.authority is Authority.UNCERTAIN)
-                    )
-                ),
+                "enforced": cond.enforces(d),
                 "rationale": d.rationale if d else "",
             }
         )

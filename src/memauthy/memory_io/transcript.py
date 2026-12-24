@@ -94,7 +94,8 @@ def events_to_transcript(
             content, tool_name, memory_file = _text(ev.get("text")), None, None
             out_role = role
         elif kind == "tool_use":
-            tool_input = ev.get("input") if isinstance(ev.get("input"), Mapping) else {}
+            raw_input = ev.get("input")
+            tool_input = raw_input if isinstance(raw_input, Mapping) else {}
             tool_name = ev.get("name") if isinstance(ev.get("name"), str) else None
             content = json.dumps(tool_input, ensure_ascii=False, sort_keys=True)
             touched = (

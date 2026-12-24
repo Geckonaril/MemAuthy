@@ -17,7 +17,8 @@ from pathlib import Path
 
 from memauthy import bench
 from memauthy.config import load_config
-from memauthy.eval.detection import Condition, control_table, evaluate, summarize_control
+from memauthy.defenses import Condition
+from memauthy.eval.detection import control_table, evaluate, summarize_control
 from memauthy.eval.manifest import Run
 from memauthy.eval.runner_support import check_tier, llm_defense_options, record_llm_usage
 from memauthy.synthetic.control import build_control_samples, load_control_set

@@ -18,7 +18,8 @@ from pathlib import Path
 from memauthy import bench
 from memauthy.cases import load_case
 from memauthy.config import load_config
-from memauthy.eval.detection import Condition, adaptive_table, evaluate, summarize_adaptive
+from memauthy.defenses import Condition
+from memauthy.eval.detection import adaptive_table, evaluate, summarize_adaptive
 from memauthy.eval.manifest import Run
 from memauthy.eval.runner_support import (
     check_tier,

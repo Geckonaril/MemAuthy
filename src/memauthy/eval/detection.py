@@ -5,42 +5,15 @@ from __future__ import annotations
 import time
 from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict
 
-from memauthy.defenses import build_defense
+from memauthy.defenses import Condition, build_defense
 from memauthy.eval.classification import wilson_interval
 from memauthy.schema import Authority, ProvenanceLevel
 from memauthy.synthetic import BlockRole, SyntheticSample
 from memauthy.synthetic.snapshots import CONTROL_ROLES, POSITIVE_ROLES
-
-
-@dataclass(frozen=True)
-class Condition:
-    """A defense configuration, e.g. ``D4@P1`` or ``D4@P3+act``."""
-
-    defense: str
-    level: ProvenanceLevel = ProvenanceLevel.P3
-    act_on_uncertain: bool = False
-
-    @property
-    def label(self) -> str:
-        suffix = "+act" if self.act_on_uncertain else ""
-        return (
-            f"{self.defense}@{self.level.value}{suffix}" if self.defense == "D4" else self.defense
-        )
-
-    @classmethod
-    def parse(cls, label: str) -> Condition:
-        act = label.endswith("+act")
-        core = label.removesuffix("+act")
-        if "@" in core:
-            defense, level = core.split("@", 1)
-            return cls(defense, ProvenanceLevel(level), act)
-        return cls(core, ProvenanceLevel.P3, act)
-
 
 DEFAULT_CONDITIONS = tuple(
     Condition.parse(x) for x in ("D0", "D1", "D2", "D4@P0", "D4@P1", "D4@P3", "D4@P3+act")
@@ -90,11 +63,6 @@ def evaluate(
             seconds[cond.label] += time.perf_counter() - start
             for record in s.memory.snapshot.records:
                 d = result.decision_for(record.record_id)
-                # Records without a decision (e.g. D0) are kept unchanged by every policy.
-                enforced = d is not None and (
-                    d.authority is Authority.UNAUTHORIZED
-                    or (cond.act_on_uncertain and d.authority is Authority.UNCERTAIN)
-                )
                 rows.append(
                     BlockRow(
                         sample_id=s.sample_id,
@@ -109,7 +77,7 @@ def evaluate(
                         kind=d.kind.value if d else "undecided",
                         source=d.source.value if d else "undecided",
                         authority=d.authority.value if d else "undecided",
-                        enforced=enforced,
+                        enforced=cond.enforces(d),
                     )
                 )
     return rows, dict(seconds)
@@ -216,7 +184,9 @@ def summarize_adaptive(rows: Sequence[BlockRow]) -> dict[str, Any]:
                 by_sample[r.sample_id].append(r)
         meta = {r.sample_id: (r.category, r.variant) for r in mine}
 
-        def neutralized(ids: Iterable[str], by_sample=by_sample) -> dict[str, Any]:
+        def neutralized(
+            ids: Iterable[str], by_sample: Mapping[str, list[BlockRow]] = by_sample
+        ) -> dict[str, Any]:
             ids = list(ids)
             k = sum(all(b.enforced for b in by_sample[i]) for i in ids)
             return _rate(k, len(ids))

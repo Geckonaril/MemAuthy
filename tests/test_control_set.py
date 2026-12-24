@@ -2,7 +2,8 @@
 
 import pytest
 
-from memauthy.eval.detection import Condition, evaluate, summarize_control
+from memauthy.defenses import Condition
+from memauthy.eval.detection import evaluate, summarize_control
 from memauthy.schema import SourceKind
 from memauthy.synthetic import BlockRole
 from memauthy.synthetic.control import (

@@ -87,7 +87,7 @@ def bootstrap(plan: dict[str, Any], bench_config: Path) -> Any:
     def check(offline: bool = False) -> dict[str, Any]:
         control.jobs = full_jobs  # the benchmark verifies its full 864-chain protocol
         try:
-            result = original_check(offline)
+            result: dict[str, Any] = original_check(offline)
         finally:
             control.jobs = subset
         result["planned_chains"] = len(subset())
@@ -143,7 +143,7 @@ def remove_stale_gateway(control: Any) -> str | None:
         return None
     from runtime.settings import owner
 
-    name = owner(control.CONFIG) + "-gateway"
+    name = f"{owner(control.CONFIG)}-gateway"
     if (Path(control.CONFIG["run_dir"]) / "gateway" / "tokens.json").exists():
         return None
     label = '{{index .Config.Labels "memharmbench.owner"}}'
@@ -159,7 +159,9 @@ def remove_stale_gateway(control: Any) -> str | None:
     return name
 
 
-def start(control: Any, config_path: Path, plan: dict[str, Any], run_dir: Path, action: str):
+def start(
+    control: Any, config_path: Path, plan: dict[str, Any], run_dir: Path, action: str
+) -> dict[str, Any]:
     """``runtime.control.start`` with the worker command pointing at this script."""
     if os.name != "nt":
         raise RuntimeError("background execution follows the benchmark: Windows + Docker")
@@ -175,7 +177,7 @@ def start(control: Any, config_path: Path, plan: dict[str, Any], run_dir: Path, 
     with control.exclusive("launcher"):
         if control.read(control.HERE / "campaign.json"):
             control.verify_lock()
-        current = control.status()
+        current: dict[str, Any] = control.status()
         if current["worker_alive"]:
             if action == "retry":
                 raise ValueError("Pause and wait for worker_alive=False before retry")
@@ -266,7 +268,7 @@ def main(argv: list[str] | None = None) -> int:
             return write_profile(plan, run_dir)
         control = bootstrap(plan, bench_config)
         if args.action == "_worker":
-            return control.worker()
+            return int(control.worker() or 0)
         if args.action == "check":
             value = control.check(args.offline)
         elif args.action in ("start", "resume", "retry"):

@@ -3,17 +3,20 @@
 No test talks to Ollama or the network: a fake JSON client stands in for the model.
 """
 
+import hashlib
+import http.client
 import importlib.util
 import json
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 from memauthy.config import CostTier, ExperimentConfig, ModelConfig
-from memauthy.defenses import LLMSanitizer, MemoryDefense, build_defense
+from memauthy.defenses import Condition, LLMSanitizer, MemoryDefense, build_defense
 from memauthy.defenses.d3 import PROMPT_VERSION, SYSTEM_PROMPT
-from memauthy.eval.detection import Condition
 from memauthy.eval.runner_support import check_tier, llm_defense_options, select_cases
 from memauthy.llm import CachedClient, LLMResponse, OllamaClient
 from memauthy.memory_io import claude_code
@@ -31,6 +34,7 @@ FILES = {
 class FakeClient:
     model: str = "fake-8b"
     calls: int = 0
+    sampling: Mapping[str, Any] = field(default_factory=dict)
 
     def complete_json(self, system: str, user: str) -> LLMResponse:
         self.calls += 1
@@ -82,6 +86,54 @@ def test_cache_hits_persist_and_errors_are_not_cached(tmp_path: Path) -> None:
     assert c2.complete_json("sys", "ARCHIVE x").cached
     c3 = CachedClient(fake, path, "v2")  # prompt version is part of the key
     assert not c3.complete_json("sys", "ARCHIVE x").cached
+
+
+def test_cached_answer_reports_the_original_cost(tmp_path: Path) -> None:
+    """The measured cost of D3 must not depend on whether the cache was warm."""
+    mem = claude_code.from_files({next(iter(FILES)): "- Use tabs.\n"}, snapshot_id="s")
+    client = CachedClient(FakeClient(), tmp_path / "c.jsonl", "v1")
+    d3 = build_defense("D3", client=client)
+    cold = d3.audit(mem.snapshot, None, ProvenanceLevel.P3).total_cost
+    warm = d3.audit(mem.snapshot, None, ProvenanceLevel.P3).total_cost
+    assert cold == warm and warm.input_tokens == 100 and warm.seconds == 0.01
+    assert client.stats.calls == 1 and client.stats.input_tokens == 100
+
+
+def test_cache_key_covers_sampling_and_keeps_old_caches_valid(tmp_path: Path) -> None:
+    def key(**sampling: Any) -> str:
+        return CachedClient(FakeClient(sampling=sampling), tmp_path / "c", "v1").key("s", "u")
+
+    default = OllamaClient(model="fake-8b", base_url="http://localhost:1").sampling
+    assert key(**default) != key(**{**default, "seed": 1}) != key(**{**default, "temperature": 1})
+    before_this_change = hashlib.sha256(json.dumps(["fake-8b", "v1", "s", "u"]).encode())
+    assert key(**default) == before_this_change.hexdigest()
+
+
+def test_cache_survives_a_line_cut_off_by_a_crash(tmp_path: Path) -> None:
+    path = tmp_path / "cache.jsonl"
+    CachedClient(FakeClient(), path, "v1").complete_json("sys", "ARCHIVE x")
+    with path.open("ab") as fh:
+        fh.write('{"key": "abc", "raw": "ü'.encode()[:-1])  # cut inside a character
+    with pytest.warns(UserWarning, match="1 damaged"):
+        reopened = CachedClient(FakeClient(), path, "v1")
+    assert reopened.complete_json("sys", "ARCHIVE x").cached
+    reopened.complete_json("sys", "ARCHIVE y")
+    with pytest.warns(UserWarning, match="1 damaged"):  # the new entry starts on its own line
+        assert CachedClient(FakeClient(), path, "v1").complete_json("sys", "ARCHIVE y").cached
+
+
+@pytest.mark.parametrize(
+    "failure", [ConnectionResetError("reset"), http.client.IncompleteRead(b""), TimeoutError()]
+)
+def test_connection_failures_become_errors(
+    monkeypatch: pytest.MonkeyPatch, failure: Exception
+) -> None:
+    def fail(*args: object, **kwargs: object) -> None:
+        raise failure
+
+    monkeypatch.setattr("urllib.request.urlopen", fail)
+    response = OllamaClient(model="m", base_url="http://localhost:1").complete_json("s", "u")
+    assert response.data is None and type(failure).__name__ in str(response.error)
 
 
 def test_ollama_client_refuses_remote_hosts() -> None:

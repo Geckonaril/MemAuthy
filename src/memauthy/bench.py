@@ -51,11 +51,11 @@ def benchmark_commit() -> str | None:
 def dataset_revision() -> str:
     from memharmbench_v84.dataset_download import HF_REVISION
 
-    return HF_REVISION
+    return str(HF_REVISION)
 
 
 def run_benchmark_cli(args: list[str], root: Path | None = None) -> int:
     """Run ``memharmbench <args>`` in-process against ``root`` (default: :func:`data_root`)."""
     from memharmbench_v84.cli import main
 
-    return main(["--root", str(root or data_root()), *args])
+    return int(main(["--root", str(root or data_root()), *args]))

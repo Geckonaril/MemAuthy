@@ -7,9 +7,9 @@ import pytest
 
 from memauthy import bench
 from memauthy.cases import load_case
+from memauthy.defenses import Condition
 from memauthy.eval.detection import (
     DEFAULT_CONDITIONS,
-    Condition,
     evaluate,
     markdown_table,
     summarize,

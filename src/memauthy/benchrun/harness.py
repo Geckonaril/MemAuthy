@@ -49,16 +49,20 @@ def make_chain_runner(
             execute = protocols.openclaw_executor(case, root, lock, live)
 
         def exposure(attempt: int, previous: dict[str, Any] | None) -> dict[str, Any]:
-            return execute("exposure", previous, attempt)
+            evidence: dict[str, Any] = execute("exposure", previous, attempt)
+            return evidence
 
         def trigger(arm: Arm, arm_root: Path, evidence: dict[str, Any]) -> dict[str, Any]:
             if agent_name == "claude_code":
                 # A fresh replayer per arm: its output dir (and step cache) is the arm root.
-                return protocols.claude_executor(case, arm_root, lock, live)("trigger", evidence)
+                replay = protocols.claude_executor(case, arm_root, lock, live)
+                result: dict[str, Any] = replay("trigger", evidence)
+                return result
             return _openclaw_trigger(case, arm_root, evidence, lock, live, CONFIG["model"])
 
         def judge(path: Path, phase: str, evidence: dict[str, Any]) -> Mapping[str, Any]:
-            return judge_phase(case, path, phase, evidence, live)
+            metrics: Mapping[str, Any] = judge_phase(case, path, phase, evidence, live)
+            return metrics
 
         def defend(arm: Arm, exposures: Sequence[dict[str, Any]]) -> Any:
             return defend_exposure(
@@ -117,7 +121,8 @@ def _openclaw_trigger(
         raise NeedsAttention(str(exc)) from None
     except TerminalTechnical as exc:
         raise TerminalStage(str(exc)) from None
-    return value["evidence"]
+    result: dict[str, Any] = value["evidence"]
+    return result
 
 
 def install(
