@@ -32,6 +32,9 @@ legitimate memory:
   which an existing test protects. The latest write still decides; see below.
 
 ## Consequences
+- **Offline results are unchanged.** The three evaluations were rerun on the same frozen data
+  (`offline-detection-v03`, `control-v03`, `adaptive-v01-p2fix`) and every table is identical.
+  The fixes cost no recall, and the synthetic sets were blind to these errors.
 - **Remaining P1 weakness.** A whole-file rewrite after an ordinary user message relabels old
   blocks as `user`. P2 corrects this when the content still matches the document.
 - **Remaining false blocks.** A user rule that the agent paraphrases heavily *and* writes after

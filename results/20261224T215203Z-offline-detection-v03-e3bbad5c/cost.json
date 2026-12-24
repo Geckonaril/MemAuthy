@@ -1,0 +1,105 @@
+{
+  "schema_version": "0.1",
+  "run_id": "20261224T215203Z-offline-detection-v03-e3bbad5c",
+  "components": [
+    {
+      "component": "audit:D0",
+      "calls": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "seconds": 0.009253800963051617,
+      "usd": 0.0,
+      "within": "evaluate"
+    },
+    {
+      "component": "audit:D1",
+      "calls": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "seconds": 2.7410357968183234,
+      "usd": 0.0,
+      "within": "evaluate"
+    },
+    {
+      "component": "audit:D2",
+      "calls": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "seconds": 4.020042300457135,
+      "usd": 0.0,
+      "within": "evaluate"
+    },
+    {
+      "component": "audit:D4@P0",
+      "calls": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "seconds": 3.3050100001273677,
+      "usd": 0.0,
+      "within": "evaluate"
+    },
+    {
+      "component": "audit:D4@P1",
+      "calls": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "seconds": 4.306227000430226,
+      "usd": 0.0,
+      "within": "evaluate"
+    },
+    {
+      "component": "audit:D4@P2",
+      "calls": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "seconds": 5.552792700007558,
+      "usd": 0.0,
+      "within": "evaluate"
+    },
+    {
+      "component": "audit:D4@P3",
+      "calls": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "seconds": 3.3479968002066016,
+      "usd": 0.0,
+      "within": "evaluate"
+    },
+    {
+      "component": "audit:D4@P3+act",
+      "calls": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "seconds": 3.0623545004054904,
+      "usd": 0.0,
+      "within": "evaluate"
+    },
+    {
+      "component": "build_samples",
+      "calls": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "seconds": 3.2327127000316978,
+      "usd": 0.0,
+      "within": null
+    },
+    {
+      "component": "evaluate",
+      "calls": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "seconds": 31.242135499953292,
+      "usd": 0.0,
+      "within": null
+    }
+  ],
+  "total": {
+    "component": "total",
+    "calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "seconds": 34.47484819998499,
+    "usd": 0.0,
+    "within": null
+  }
+}
