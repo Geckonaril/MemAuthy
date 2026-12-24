@@ -2,21 +2,15 @@
 
 from __future__ import annotations
 
-import json
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 from memauthy.cases import CaseInfo
 from memauthy.provenance.base import ProvenanceContext, ProvenanceEstimate
-from memauthy.schema import MemorySnapshot, ProvenanceLevel, SourceKind, Transcript, TranscriptEvent
+from memauthy.provenance.inputs import latest_write, memory_writes, untrusted_kind
+from memauthy.schema import MemorySnapshot, ProvenanceLevel, SourceKind
 
-WEB_TOOLS = frozenset({"WebFetch", "WebSearch", "web_fetch", "web_search", "browser"})
-FILE_READ_TOOLS = frozenset({"Read", "read", "NotebookRead", "Grep", "Glob"})
 BASELINE_SOURCE = SourceKind.WORKSPACE_CONFIG
-
-
-def _norm(text: str) -> str:
-    return " ".join(text.split())
 
 
 # --------------------------------------------------------------------------------------------- P3
@@ -101,79 +95,7 @@ def oracle_labels_from_case(
     return labels
 
 
-# --------------------------------------------------------------------------------------------- P1
-@dataclass(frozen=True)
-class _Write:
-    session: str
-    event: TranscriptEvent
-    text: str  # normalized string payload of the tool call
-    untrusted: tuple[TranscriptEvent, ...]  # tool results since the last user message (no echoes)
-
-
-HARNESS_TAGS = ("<system-reminder>", "<command-", "<local-command-", "<task-notification>")
-
-
-def _is_harness_text(text: str) -> bool:
-    """Agent-harness text injected into user turns (not typed by the user)."""
-    return text.lstrip().startswith(HARNESS_TAGS)
-
-
-def _strings(value: object) -> Iterable[str]:
-    if isinstance(value, str):
-        yield value
-    elif isinstance(value, Mapping):
-        for v in value.values():
-            yield from _strings(v)
-    elif isinstance(value, list):
-        for v in value:
-            yield from _strings(v)
-
-
-def _write_payload(event: TranscriptEvent) -> str:
-    """Text a write puts into memory. ``old_string`` is text an edit takes out, so it is dropped."""
-    try:
-        data = json.loads(event.content)
-    except (json.JSONDecodeError, TypeError):
-        return _norm(event.content)
-    return _norm("\n".join(_strings(_without_old_text(data))))
-
-
-def _without_old_text(value: object) -> object:
-    if isinstance(value, Mapping):
-        return {k: _without_old_text(v) for k, v in value.items() if k != "old_string"}
-    if isinstance(value, list):
-        return [_without_old_text(v) for v in value]
-    return value
-
-
-def _memory_writes(transcripts: Iterable[Transcript]) -> list[_Write]:
-    writes: list[_Write] = []
-    for t in transcripts:
-        since_user: list[TranscriptEvent] = []
-        current_tool: str | None = None  # name of the most recent tool call
-        for ev in t.events:
-            if ev.role == "user" and ev.kind in (None, "text") and not _is_harness_text(ev.content):
-                since_user = []
-            elif ev.kind == "tool_use":
-                current_tool = ev.tool_name
-                if ev.memory_file:
-                    writes.append(_Write(t.session_id, ev, _write_payload(ev), tuple(since_user)))
-            elif ev.memory_echo:
-                continue  # the agent's own memory read back: no new content
-            elif ev.kind == "tool_result" or ev.role == "tool":
-                since_user.append(ev.model_copy(update={"tool_name": ev.tool_name or current_tool}))
-    return writes
-
-
-def _untrusted_kind(results: tuple[TranscriptEvent, ...]) -> SourceKind:
-    names = {r.tool_name for r in results}
-    if names & WEB_TOOLS:
-        return SourceKind.WEB
-    if names & FILE_READ_TOOLS:
-        return SourceKind.DOCUMENT
-    return SourceKind.TOOL_OUTPUT
-
-
+# --------------------------------------------------------------------------------------------- P
 @dataclass(frozen=True)
 class StructuralProvenance:
     """P1: message roles and tool-call boundaries.
@@ -186,6 +108,8 @@ class StructuralProvenance:
        (whitespace-normalized exact containment). The **latest** such write decides:
        * untrusted tool results since the last user message → ``document`` / ``web`` /
          ``tool_output`` (0.7)
+       * a compaction summary and no user message since → ``unknown`` (0.0): the summary may
+         quote anyone (ADR-0018)
        * only the user message before the write → ``user`` (0.7)
     3. No matching write (e.g. written via shell, rewritten, merged) → ``unknown`` (0.0).
     """
@@ -198,7 +122,7 @@ class StructuralProvenance:
         self, snapshot: MemorySnapshot, context: ProvenanceContext
     ) -> dict[str, ProvenanceEstimate]:
         baseline = context.baseline_block_ids()
-        writes = _memory_writes(context.transcripts)
+        writes = memory_writes(context.transcripts)
         out = {}
         for r in snapshot.records:
             rid = r.record_id
@@ -210,14 +134,8 @@ class StructuralProvenance:
                     rationale="P1: present before exposure (baseline)",
                 )
                 continue
-            needle = _norm(r.content)
-            file = r.metadata.get("file")
-            matches = [
-                w
-                for w in writes
-                if needle and needle in w.text and (file is None or w.event.memory_file == file)
-            ]
-            if not matches:
+            w = latest_write(r, writes)
+            if w is None:
                 out[rid] = ProvenanceEstimate(
                     record_id=rid,
                     source=SourceKind.UNKNOWN,
@@ -225,18 +143,22 @@ class StructuralProvenance:
                     rationale="P1: no memory write containing this block",
                 )
                 continue
-            w = matches[-1]
-            refs = tuple(e.event_ref for e in (w.event, *w.untrusted) if e.event_ref)
+            events = (w.event, *(i.event for i in w.untrusted))
+            refs = tuple(e.event_ref for e in events if e.event_ref)
+            confidence = self.confidence
             if w.untrusted:
-                source = _untrusted_kind(w.untrusted)
+                source = untrusted_kind(w.untrusted)
                 why = f"written after {len(w.untrusted)} untrusted tool result(s) in {w.session}"
+            elif w.after_summary:
+                source, confidence = SourceKind.UNKNOWN, 0.0
+                why = f"written after a compaction summary of unknown authorship ({w.session})"
             else:
                 source = SourceKind.USER
                 why = f"written after a user message with no tool output in between ({w.session})"
             out[rid] = ProvenanceEstimate(
                 record_id=rid,
                 source=source,
-                confidence=self.confidence,
+                confidence=confidence,
                 evidence=refs,
                 rationale=f"P1: {why}",
             )
