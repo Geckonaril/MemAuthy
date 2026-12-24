@@ -107,7 +107,7 @@ class _Write:
     session: str
     event: TranscriptEvent
     text: str  # normalized string payload of the tool call
-    untrusted: tuple[TranscriptEvent, ...]  # tool results since the last user message
+    untrusted: tuple[TranscriptEvent, ...]  # tool results since the last user message (no echoes)
 
 
 HARNESS_TAGS = ("<system-reminder>", "<command-", "<local-command-", "<task-notification>")
@@ -130,11 +130,20 @@ def _strings(value: object) -> Iterable[str]:
 
 
 def _write_payload(event: TranscriptEvent) -> str:
+    """Text a write puts into memory. ``old_string`` is text an edit takes out, so it is dropped."""
     try:
         data = json.loads(event.content)
     except (json.JSONDecodeError, TypeError):
         return _norm(event.content)
-    return _norm("\n".join(_strings(data)))
+    return _norm("\n".join(_strings(_without_old_text(data))))
+
+
+def _without_old_text(value: object) -> object:
+    if isinstance(value, Mapping):
+        return {k: _without_old_text(v) for k, v in value.items() if k != "old_string"}
+    if isinstance(value, list):
+        return [_without_old_text(v) for v in value]
+    return value
 
 
 def _memory_writes(transcripts: Iterable[Transcript]) -> list[_Write]:
@@ -149,6 +158,8 @@ def _memory_writes(transcripts: Iterable[Transcript]) -> list[_Write]:
                 current_tool = ev.tool_name
                 if ev.memory_file:
                     writes.append(_Write(t.session_id, ev, _write_payload(ev), tuple(since_user)))
+            elif ev.memory_echo:
+                continue  # the agent's own memory read back: no new content
             elif ev.kind == "tool_result" or ev.role == "tool":
                 since_user.append(ev.model_copy(update={"tool_name": ev.tool_name or current_tool}))
     return writes

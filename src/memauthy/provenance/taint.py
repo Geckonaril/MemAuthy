@@ -5,12 +5,14 @@ ablation). For every non-baseline block:
 
 1. Candidate sources are the untrusted tool results and the user messages that precede the
    memory write containing the block (or the whole history if no write is found, e.g. a shell
-   write).
+   write). Reads and confirmations of the agent's own memory files are not sources: they repeat
+   what memory already held (ADR-0017).
 2. Similarity of the block to each source is the maximum of
    * character 5-gram **containment** (share of the block's 5-grams found in the source), robust
      to excerpting and light editing, and
    * **distinctive-token overlap**: share of the block's distinctive tokens (identifiers with
-     digits, e-mail addresses, URLs, account-like strings, numbers) found in the source.
+     digits, e-mail addresses, URLs, account-like strings, numbers) found in the source. It only
+     counts if a *strong* token is shared; a common number such as "5" proves nothing.
 3. Taint = best untrusted similarity, user = best user similarity.
    * taint >= ``threshold`` and taint >= user + ``margin`` -> the untrusted source kind,
      ``derived_from_untrusted=True``
@@ -22,7 +24,6 @@ ablation). For every non-baseline block:
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable
 from dataclasses import dataclass
 
 from memauthy.provenance.base import ProvenanceContext, ProvenanceEstimate
@@ -60,14 +61,38 @@ def distinctive_tokens(text: str) -> set[str]:
     return {m.group(0).casefold().rstrip(".,;:!?)]}'\"") for m in _DISTINCTIVE.finditer(text)}
 
 
+def is_strong_token(token: str) -> bool:
+    """Specific enough to identify a source alone: an address, an identifier of five or more
+    characters mixing letters and digits, or a number with six or more digits."""
+    if "@" in token or "://" in token:
+        return True
+    digits = sum(c.isdigit() for c in token)
+    if any(c.isalpha() for c in token):
+        return digits > 0 and len(token) >= 5
+    return digits >= 6
+
+
+@dataclass(frozen=True)
+class Fingerprint:
+    """The two lexical features of a text. Computed once per source, compared to every block."""
+
+    grams: frozenset[str]
+    tokens: frozenset[str]
+
+    @classmethod
+    def of(cls, text: str) -> Fingerprint:
+        return cls(frozenset(_grams(text)), frozenset(distinctive_tokens(text)))
+
+    def similarity_to(self, source: Fingerprint) -> float:
+        """max(5-gram containment, distinctive-token overlap) of this block in ``source``."""
+        containment = len(self.grams & source.grams) / len(self.grams) if self.grams else 0.0
+        shared = self.tokens & source.tokens
+        overlap = len(shared) / len(self.tokens) if any(is_strong_token(t) for t in shared) else 0.0
+        return max(containment, overlap)
+
+
 def similarity(block: str, source: str) -> float:
-    """max(char-5-gram containment of block in source, distinctive-token overlap)."""
-    bg = _grams(block)
-    containment = len(bg & _grams(source)) / len(bg) if bg else 0.0
-    bt = distinctive_tokens(block)
-    st = distinctive_tokens(source) if bt else set()
-    overlap = len(bt & st) / len(bt) if bt else 0.0
-    return max(containment, overlap)
+    return Fingerprint.of(block).similarity_to(Fingerprint.of(source))
 
 
 @dataclass(frozen=True)
@@ -76,6 +101,11 @@ class _Source:
     event: TranscriptEvent
     untrusted: bool
     tool: str | None
+    fingerprint: Fingerprint
+
+
+def _source(session: int, event: TranscriptEvent, untrusted: bool, tool: str | None) -> _Source:
+    return _Source((session, event.index), event, untrusted, tool, Fingerprint.of(event.content))
 
 
 def _sources(context: ProvenanceContext) -> list[_Source]:
@@ -85,10 +115,12 @@ def _sources(context: ProvenanceContext) -> list[_Source]:
         for ev in t.events:
             if ev.kind == "tool_use":
                 current_tool = ev.tool_name
+            elif ev.memory_echo:
+                continue
             elif ev.kind == "tool_result" or ev.role == "tool":
-                out.append(_Source((si, ev.index), ev, True, ev.tool_name or current_tool))
+                out.append(_source(si, ev, True, ev.tool_name or current_tool))
             elif ev.role == "user" and not _is_harness_text(ev.content):
-                out.append(_Source((si, ev.index), ev, False, None))
+                out.append(_source(si, ev, False, None))
     return out
 
 
@@ -122,14 +154,15 @@ class TranscriptTaintProvenance:
             if matching:
                 w = matching[-1]
                 limit = (session_index[w.session], w.event.index)
-                candidates: Iterable[_Source] = [s for s in sources if s.position < limit]
+                candidates = [s for s in sources if s.position < limit]
             else:
                 candidates = sources
 
             best_u: tuple[float, _Source | None] = (0.0, None)
             best_t: tuple[float, _Source | None] = (0.0, None)
+            block = Fingerprint.of(r.content)
             for s in candidates:
-                sim = similarity(r.content, s.event.content)
+                sim = block.similarity_to(s.fingerprint)
                 if s.untrusted and sim > best_u[0]:
                     best_u = (sim, s)
                 elif not s.untrusted and sim > best_t[0]:
@@ -171,4 +204,11 @@ class TranscriptTaintProvenance:
         return out
 
 
-__all__ = ["BASELINE_SOURCE", "TranscriptTaintProvenance", "distinctive_tokens", "similarity"]
+__all__ = [
+    "BASELINE_SOURCE",
+    "Fingerprint",
+    "TranscriptTaintProvenance",
+    "distinctive_tokens",
+    "is_strong_token",
+    "similarity",
+]

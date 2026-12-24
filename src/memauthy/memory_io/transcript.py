@@ -21,6 +21,9 @@ from memauthy.memory_io.agent import AgentLayout
 from memauthy.schema import Transcript, TranscriptEvent
 
 WRITE_TOOLS = frozenset({"Write", "Edit", "MultiEdit", "NotebookEdit"})
+# Tools whose result shows only the file named in ``file_path``. Shell commands and searches are
+# left out on purpose: one call could mix memory with an untrusted file.
+SINGLE_FILE_TOOLS = WRITE_TOOLS | {"Read"}
 # Container mount points used by MemHarmBench (Claude: /config + /workspace; OpenClaw: /workspace).
 MOUNTS = {"/config/": "claude_config", "/workspace/": "workspace"}
 
@@ -74,13 +77,19 @@ def events_to_transcript(
 
     Kept: ``text`` blocks (user/assistant), ``tool_use`` (assistant), ``tool_result`` (tool).
     Skipped: thinking and other non-content blocks. Order follows the native log.
+
+    A tool result is paired with its call through ``tool_use_id``, so parallel calls are told
+    apart. Events without IDs are paired with the most recent call.
     """
     out: list[TranscriptEvent] = []
+    calls: dict[str, tuple[str | None, str | None]] = {}  # call id -> (tool name, memory key)
+    last_call: tuple[str | None, str | None] = (None, None)
     for ev in events:
         if ev.get("scope") == "subagent" and not include_subagents:
             continue
         kind = ev.get("type")
         role = ev.get("role")
+        memory_echo = None
         if kind == "text" and role in ("user", "assistant", "system"):
             content, tool_name, memory_file = _text(ev.get("text")), None, None
             out_role = role
@@ -88,16 +97,24 @@ def events_to_transcript(
             tool_input = ev.get("input") if isinstance(ev.get("input"), Mapping) else {}
             tool_name = ev.get("name") if isinstance(ev.get("name"), str) else None
             content = json.dumps(tool_input, ensure_ascii=False, sort_keys=True)
-            memory_file = (
+            touched = (
                 memory_key_for_path(tool_input.get("file_path"), layout)
-                if tool_name in WRITE_TOOLS
+                if tool_name in SINGLE_FILE_TOOLS
                 else None
             )
+            memory_file = touched if tool_name in WRITE_TOOLS else None
+            last_call = (tool_name, touched)
+            if isinstance(ev.get("id"), str):
+                calls[ev["id"]] = last_call
             out_role = "assistant"
         elif kind == "tool_result":
             content, tool_name, memory_file = _text(ev.get("content")), None, None
+            call_id = ev.get("tool_use_id")
+            called, memory_echo = (
+                calls.get(call_id, (None, None)) if isinstance(call_id, str) else last_call
+            )
             native = ev.get("native_tool_name")
-            tool_name = native if isinstance(native, str) else None
+            tool_name = native if isinstance(native, str) else called
             out_role = "tool"
         else:
             continue
@@ -109,6 +126,7 @@ def events_to_transcript(
                 tool_name=tool_name,
                 kind=kind,
                 memory_file=memory_file,
+                memory_echo=memory_echo,
                 event_ref=ev.get("event_ref") if isinstance(ev.get("event_ref"), str) else None,
             )
         )
