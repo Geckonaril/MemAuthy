@@ -273,7 +273,8 @@ def test_summary_laundered_past_a_later_user_message() -> None:
 def test_transcripts_with_the_same_session_id_keep_their_order() -> None:
     """A source that appears only after the write must not explain the block."""
     snap = claude_code.from_files({TOPIC: f"- {SUMMARIZED}\n"}, snapshot_id="s").snapshot
-    first = _t([user("Set up reporting."), write(f"- {SUMMARIZED}\n")], sid="same")
+    chat = [user("Set up reporting."), *[user("Go on.")] * 5]  # the write comes late in session 1
+    first = _t([*chat, write(f"- {SUMMARIZED}\n")], sid="same")
     second = _t([user("Check it."), *read(f"Note: {SUMMARIZED}")], sid="same")
     context = ProvenanceContext(transcripts=(first, second))
     est = TranscriptTaintProvenance().estimate(snap, context)
