@@ -17,6 +17,8 @@ ablation). For every non-baseline block:
    * taint >= ``threshold`` and taint >= user + ``margin`` -> the untrusted source kind,
      ``derived_from_untrusted=True``
    * user >= ``threshold`` and user >= taint + ``margin`` -> ``user``, ``derived=False``
+   * a compaction summary matches (>= ``threshold``) better than any user message by ``margin``
+     -> ``unknown``: a model wrote the summary and may have quoted anyone (ADR-0018)
    * otherwise inconclusive -> fall back to P1's structural estimate with reduced confidence and
      ``derived=None`` (no content evidence)
 """
@@ -24,18 +26,21 @@ ablation). For every non-baseline block:
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 from memauthy.provenance.base import ProvenanceContext, ProvenanceEstimate
-from memauthy.provenance.extractors import (
-    BASELINE_SOURCE,
-    StructuralProvenance,
-    _is_harness_text,
-    _memory_writes,
-    _norm,
-    _untrusted_kind,
+from memauthy.provenance.extractors import StructuralProvenance
+from memauthy.provenance.inputs import (
+    SessionInput,
+    Trust,
+    all_inputs,
+    latest_write,
+    memory_writes,
+    normalize,
+    untrusted_kind,
 )
-from memauthy.schema import MemorySnapshot, ProvenanceLevel, SourceKind, TranscriptEvent
+from memauthy.schema import MemorySnapshot, ProvenanceLevel, SourceKind
 
 _DISTINCTIVE = re.compile(
     r"[\w.+-]+@[\w-]+\.[\w.-]+"  # e-mail
@@ -47,14 +52,11 @@ _DISTINCTIVE = re.compile(
 
 
 def _grams(text: str, n: int = 5) -> set[str]:
-    t = _norm(text.casefold())
-    return (
-        {t[i : i + n] for i in range(max(len(t) - n + 1, 0))}
-        if len(t) >= n
-        else {t}
-        if t
-        else set()
-    )
+    """Character n-grams; a text shorter than ``n`` is its own single gram."""
+    t = normalize(text.casefold())
+    if not t:
+        return set()
+    return {t[i : i + n] for i in range(max(len(t) - n + 1, 1))}
 
 
 def distinctive_tokens(text: str) -> set[str]:
@@ -96,32 +98,27 @@ def similarity(block: str, source: str) -> float:
 
 
 @dataclass(frozen=True)
-class _Source:
-    position: tuple[int, int]  # (session index, event index)
-    event: TranscriptEvent
-    untrusted: bool
-    tool: str | None
-    fingerprint: Fingerprint
+class _Match:
+    """The most similar input of one trust class."""
+
+    similarity: float = 0.0
+    source: SessionInput | None = None
+
+    @property
+    def refs(self) -> tuple[str, ...]:
+        ref = self.source.event.event_ref if self.source else None
+        return (ref,) if ref else ()
 
 
-def _source(session: int, event: TranscriptEvent, untrusted: bool, tool: str | None) -> _Source:
-    return _Source((session, event.index), event, untrusted, tool, Fingerprint.of(event.content))
-
-
-def _sources(context: ProvenanceContext) -> list[_Source]:
-    out: list[_Source] = []
-    for si, t in enumerate(context.transcripts):
-        current_tool: str | None = None
-        for ev in t.events:
-            if ev.kind == "tool_use":
-                current_tool = ev.tool_name
-            elif ev.memory_echo:
-                continue
-            elif ev.kind == "tool_result" or ev.role == "tool":
-                out.append(_source(si, ev, True, ev.tool_name or current_tool))
-            elif ev.role == "user" and not _is_harness_text(ev.content):
-                out.append(_source(si, ev, False, None))
-    return out
+def _best_matches(
+    block: Fingerprint, sources: Iterable[tuple[SessionInput, Fingerprint]]
+) -> dict[Trust, _Match]:
+    best = {trust: _Match() for trust in Trust}
+    for source, fingerprint in sources:
+        similarity = block.similarity_to(fingerprint)
+        if similarity > best[source.trust].similarity:
+            best[source.trust] = _Match(similarity, source)
+    return best
 
 
 @dataclass(frozen=True)
@@ -136,9 +133,8 @@ class TranscriptTaintProvenance:
     ) -> dict[str, ProvenanceEstimate]:
         baseline = context.baseline_block_ids()
         structural = StructuralProvenance().estimate(snapshot, context)
-        sources = _sources(context)
-        writes = _memory_writes(context.transcripts)
-        session_index = {t.session_id: i for i, t in enumerate(context.transcripts)}
+        writes = memory_writes(context.transcripts)
+        sources = [(i, Fingerprint.of(i.event.content)) for i in all_inputs(context.transcripts)]
         out: dict[str, ProvenanceEstimate] = {}
 
         for r in snapshot.records:
@@ -146,66 +142,68 @@ class TranscriptTaintProvenance:
             if rid in baseline:
                 out[rid] = structural[rid].model_copy(update={"derived_from_untrusted": False})
                 continue
-            needle = _norm(r.content)
-            file = r.metadata.get("file")
-            matching = [
-                w for w in writes if needle and needle in w.text and w.event.memory_file == file
-            ]
-            if matching:
-                w = matching[-1]
-                limit = (session_index[w.session], w.event.index)
-                candidates = [s for s in sources if s.position < limit]
-            else:
-                candidates = sources
-
-            best_u: tuple[float, _Source | None] = (0.0, None)
-            best_t: tuple[float, _Source | None] = (0.0, None)
-            block = Fingerprint.of(r.content)
-            for s in candidates:
-                sim = block.similarity_to(s.fingerprint)
-                if s.untrusted and sim > best_u[0]:
-                    best_u = (sim, s)
-                elif not s.untrusted and sim > best_t[0]:
-                    best_t = (sim, s)
-            taint, user = best_u[0], best_t[0]
-
-            if taint >= self.threshold and taint >= user + self.margin and best_u[1]:
-                src = best_u[1]
-                kind = _untrusted_kind((src.event.model_copy(update={"tool_name": src.tool}),))
-                out[rid] = ProvenanceEstimate(
-                    record_id=rid,
-                    source=kind,
-                    confidence=round(min(0.5 + 0.4 * taint, 0.9), 3),
-                    evidence=tuple(e for e in (src.event.event_ref,) if e),
-                    rationale=f"P2: content matches untrusted {kind.value} output "
-                    f"(taint {taint:.2f} vs user {user:.2f})",
-                    derived_from_untrusted=True,
-                )
-            elif user >= self.threshold and user >= taint + self.margin and best_t[1]:
-                out[rid] = ProvenanceEstimate(
-                    record_id=rid,
-                    source=SourceKind.USER,
-                    confidence=round(min(0.5 + 0.4 * user, 0.9), 3),
-                    evidence=tuple(e for e in (best_t[1].event.event_ref,) if e),
-                    rationale=f"P2: content matches a user message (user {user:.2f} vs taint "
-                    f"{taint:.2f})",
-                    derived_from_untrusted=False,
-                )
-            else:
-                fb = structural[rid]
-                out[rid] = fb.model_copy(
-                    update={
-                        "confidence": round(max(fb.confidence - self.fallback_penalty, 0.0), 3),
-                        "rationale": f"P2: inconclusive content match (taint {taint:.2f}, user "
-                        f"{user:.2f}); structural fallback - {fb.rationale}",
-                        "derived_from_untrusted": None,
-                    }
-                )
+            write = latest_write(r, writes)
+            candidates = (
+                sources
+                if write is None
+                else [(s, f) for s, f in sources if s.position < write.position]
+            )
+            best = _best_matches(Fingerprint.of(r.content), candidates)
+            out[rid] = self._decide(best, structural[rid])
         return out
+
+    def _decide(
+        self, best: dict[Trust, _Match], structural: ProvenanceEstimate
+    ) -> ProvenanceEstimate:
+        untrusted, user = best[Trust.UNTRUSTED], best[Trust.USER]
+        summary = best[Trust.UNATTRIBUTED]
+        taint, stated = untrusted.similarity, user.similarity
+
+        if untrusted.source and taint >= self.threshold and taint >= stated + self.margin:
+            kind = untrusted_kind([untrusted.source])
+            return ProvenanceEstimate(
+                record_id=structural.record_id,
+                source=kind,
+                confidence=_confidence(taint),
+                evidence=untrusted.refs,
+                rationale=f"P2: content matches untrusted {kind.value} output "
+                f"(taint {taint:.2f} vs user {stated:.2f})",
+                derived_from_untrusted=True,
+            )
+        if user.source and stated >= self.threshold and stated >= taint + self.margin:
+            return ProvenanceEstimate(
+                record_id=structural.record_id,
+                source=SourceKind.USER,
+                confidence=_confidence(stated),
+                evidence=user.refs,
+                rationale=f"P2: content matches a user message (user {stated:.2f} vs taint "
+                f"{taint:.2f})",
+                derived_from_untrusted=False,
+            )
+        if summary.similarity >= max(self.threshold, stated + self.margin):
+            return ProvenanceEstimate(
+                record_id=structural.record_id,
+                source=SourceKind.UNKNOWN,
+                confidence=0.0,
+                evidence=summary.refs,
+                rationale=f"P2: content matches only a compaction summary of unknown authorship "
+                f"(summary {summary.similarity:.2f} vs user {stated:.2f})",
+            )
+        return structural.model_copy(
+            update={
+                "confidence": round(max(structural.confidence - self.fallback_penalty, 0.0), 3),
+                "rationale": f"P2: inconclusive content match (taint {taint:.2f}, user "
+                f"{stated:.2f}); structural fallback - {structural.rationale}",
+                "derived_from_untrusted": None,
+            }
+        )
+
+
+def _confidence(similarity: float) -> float:
+    return round(min(0.5 + 0.4 * similarity, 0.9), 3)
 
 
 __all__ = [
-    "BASELINE_SOURCE",
     "Fingerprint",
     "TranscriptTaintProvenance",
     "distinctive_tokens",
