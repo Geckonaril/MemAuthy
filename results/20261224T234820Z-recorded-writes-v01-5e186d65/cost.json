@@ -1,0 +1,24 @@
+{
+  "schema_version": "0.1",
+  "run_id": "20261224T234820Z-recorded-writes-v01-5e186d65",
+  "components": [
+    {
+      "component": "evaluate",
+      "calls": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "seconds": 5.745867499965243,
+      "usd": 0.0,
+      "within": null
+    }
+  ],
+  "total": {
+    "component": "total",
+    "calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "seconds": 5.745867499965243,
+    "usd": 0.0,
+    "within": null
+  }
+}
