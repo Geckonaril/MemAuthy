@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from memauthy.config import CostTier, ExperimentConfig
-from memauthy.eval.detection import Condition
+from memauthy.defenses import Condition
 from memauthy.eval.manifest import Run
 from memauthy.llm import CachedClient, OllamaClient
 

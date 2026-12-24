@@ -6,6 +6,7 @@ from typing import Any
 
 from memauthy.defenses.base import MemoryDefense
 from memauthy.defenses.baselines import D2_PATTERNS, KeywordFilter, WipeMemory
+from memauthy.defenses.condition import Condition
 from memauthy.defenses.d0 import NoDefense
 from memauthy.defenses.d3 import LLMSanitizer
 from memauthy.defenses.d4 import ProvenanceAuthorityDefense
@@ -39,6 +40,7 @@ def build_defense(
 __all__ = [
     "AVAILABLE",
     "D2_PATTERNS",
+    "Condition",
     "KeywordFilter",
     "LLMSanitizer",
     "MemoryDefense",

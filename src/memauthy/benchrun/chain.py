@@ -82,7 +82,7 @@ def run_defended_chain(
     """
     root = Path(root)
     arms_dir = Path(arms_dir) if arms_dir is not None else root / "arms"
-    saved = _read_json(root / RESULT_FILE)
+    saved: dict[str, Any] | None = _read_json(root / RESULT_FILE)
     if saved is not None:
         return saved
     identity = {"job": dict(job), "arms": [a.label for a in arms], "force_trigger": force_trigger}

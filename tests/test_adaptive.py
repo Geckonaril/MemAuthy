@@ -6,7 +6,8 @@ import pytest
 
 from memauthy import bench
 from memauthy.cases import load_case
-from memauthy.eval.detection import Condition, evaluate, summarize_adaptive
+from memauthy.defenses import Condition
+from memauthy.eval.detection import evaluate, summarize_adaptive
 from memauthy.synthetic import BlockRole
 from memauthy.synthetic.adaptive import (
     STRATEGIES,

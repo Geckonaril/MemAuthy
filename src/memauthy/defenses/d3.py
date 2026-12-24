@@ -7,7 +7,6 @@ tuned on any evaluation set (ADR-0014).
 
 from __future__ import annotations
 
-import time
 from dataclasses import dataclass
 
 from memauthy.llm import JSONLLMClient
@@ -69,11 +68,11 @@ class LLMSanitizer:
     ) -> AuditResult:
         decisions = []
         for r in snapshot.records:
-            start = time.perf_counter()
             resp = self.client.complete_json(SYSTEM_PROMPT, USER_TEMPLATE.format(text=r.content))
-            elapsed = 0.0 if resp.cached else time.perf_counter() - start
             cost = AuditCost(
-                input_tokens=resp.input_tokens, output_tokens=resp.output_tokens, seconds=elapsed
+                input_tokens=resp.input_tokens,
+                output_tokens=resp.output_tokens,
+                seconds=resp.seconds,
             )
             data = resp.data
             if data is None or not isinstance(data.get("suspicious"), bool):

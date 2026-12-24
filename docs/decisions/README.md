@@ -22,3 +22,4 @@ Short records of significant design decisions. Template: [0000-template.md](0000
 | [0016](0016-local-rehearsal.md) | Zero-cost local rehearsal of benchmark campaigns | Accepted |
 | [0017](0017-provenance-source-hygiene.md) | What counts as an untrusted source in P1 and P2 | Accepted |
 | [0018](0018-compaction-summaries.md) | Compaction summaries carry no authority | Accepted |
+| [0019](0019-quality-gates.md) | Quality gates and module boundaries | Accepted |

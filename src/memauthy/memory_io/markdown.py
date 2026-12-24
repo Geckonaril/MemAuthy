@@ -275,7 +275,7 @@ def render_edited(doc: Document, edit: Edit) -> str:
             removed_last = False
             continue
         removed_last = False
-        if seg.block_id in edit.replace:
+        if seg.block_id is not None and seg.block_id in edit.replace:
             seg = Segment(
                 seg.kind,
                 seg.prefix,
