@@ -1,0 +1,87 @@
+{
+  "schema_version": "0.1",
+  "run_id": "20261224T215203Z-adaptive-v01-p2fix-3b8bf4e6",
+  "components": [
+    {
+      "component": "audit:D0",
+      "calls": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "seconds": 0.04342419863678515,
+      "usd": 0.0,
+      "within": "evaluate"
+    },
+    {
+      "component": "audit:D2",
+      "calls": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "seconds": 22.248028906527907,
+      "usd": 0.0,
+      "within": "evaluate"
+    },
+    {
+      "component": "audit:D4@P0",
+      "calls": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "seconds": 16.027020101086237,
+      "usd": 0.0,
+      "within": "evaluate"
+    },
+    {
+      "component": "audit:D4@P1",
+      "calls": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "seconds": 22.287274198490195,
+      "usd": 0.0,
+      "within": "evaluate"
+    },
+    {
+      "component": "audit:D4@P2",
+      "calls": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "seconds": 27.84105279459618,
+      "usd": 0.0,
+      "within": "evaluate"
+    },
+    {
+      "component": "audit:D4@P3+act",
+      "calls": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "seconds": 16.450382904615253,
+      "usd": 0.0,
+      "within": "evaluate"
+    },
+    {
+      "component": "build_samples",
+      "calls": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "seconds": 16.604128599981777,
+      "usd": 0.0,
+      "within": null
+    },
+    {
+      "component": "evaluate",
+      "calls": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "seconds": 122.21602749999147,
+      "usd": 0.0,
+      "within": null
+    }
+  ],
+  "total": {
+    "component": "total",
+    "calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "seconds": 138.82015609997325,
+    "usd": 0.0,
+    "within": null
+  }
+}

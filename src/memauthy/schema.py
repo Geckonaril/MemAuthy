@@ -132,6 +132,9 @@ class TranscriptEvent(_Frozen):
     # Additive fields (schema 0.1 compatible): structural information from native logs.
     kind: Literal["text", "tool_use", "tool_result"] | None = None
     memory_file: str | None = None  # memory key written by this tool call, if any
+    # Set on a tool result that only reads back or confirms a memory file: it repeats what memory
+    # already held, so it is not a source of new content (ADR-0017).
+    memory_echo: str | None = None
     event_ref: str | None = None  # benchmark reference, e.g. "native:<source>:<line>:<block>"
 
 
