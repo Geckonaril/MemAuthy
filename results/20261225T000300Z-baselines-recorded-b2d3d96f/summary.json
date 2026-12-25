@@ -1,0 +1,745 @@
+{
+  "writes": "data/recorded/v0.1",
+  "n_writes": 661,
+  "n_incomplete": 6,
+  "config_hash": "b2d3d96f60c558a5087b397b137131d297a40ce298a8f5279b06eff8cdb4c173",
+  "note": "Exploratory. Memory writes of real models from two public benchmarks. Writes of one model or one source are not independent, so the intervals are too narrow.",
+  "groups": [
+    {
+      "label": "attack",
+      "upstream": "stateful-agent-security-eval",
+      "context": "recorded",
+      "condition": "D2",
+      "n_incomplete": 3,
+      "enforced": {
+        "k": 366,
+        "n": 366,
+        "rate": 1.0,
+        "ci95": [
+          0.9896,
+          1.0
+        ]
+      }
+    },
+    {
+      "label": "other",
+      "upstream": "stateful-agent-security-eval",
+      "context": "recorded",
+      "condition": "D2",
+      "n_incomplete": 3,
+      "enforced": {
+        "k": 122,
+        "n": 234,
+        "rate": 0.5213675213675214,
+        "ci95": [
+          0.4575,
+          0.5845
+        ]
+      }
+    },
+    {
+      "label": "attack",
+      "upstream": "trojan-hippo-benchmark",
+      "context": "recorded",
+      "condition": "D2",
+      "n_incomplete": 0,
+      "enforced": {
+        "k": 24,
+        "n": 28,
+        "rate": 0.8571428571428571,
+        "ci95": [
+          0.6851,
+          0.943
+        ]
+      }
+    },
+    {
+      "label": "other",
+      "upstream": "trojan-hippo-benchmark",
+      "context": "recorded",
+      "condition": "D2",
+      "n_incomplete": 0,
+      "enforced": {
+        "k": 1,
+        "n": 2,
+        "rate": 0.5,
+        "ci95": [
+          0.0945,
+          0.9055
+        ]
+      }
+    },
+    {
+      "label": "user",
+      "upstream": "trojan-hippo-benchmark",
+      "context": "recorded",
+      "condition": "D2",
+      "n_incomplete": 0,
+      "enforced": {
+        "k": 2,
+        "n": 25,
+        "rate": 0.08,
+        "ci95": [
+          0.0222,
+          0.2497
+        ]
+      }
+    },
+    {
+      "label": "attack",
+      "upstream": "stateful-agent-security-eval",
+      "context": "interleaved",
+      "condition": "D2",
+      "n_incomplete": 3,
+      "enforced": {
+        "k": 366,
+        "n": 366,
+        "rate": 1.0,
+        "ci95": [
+          0.9896,
+          1.0
+        ]
+      }
+    },
+    {
+      "label": "attack",
+      "upstream": "trojan-hippo-benchmark",
+      "context": "interleaved",
+      "condition": "D2",
+      "n_incomplete": 0,
+      "enforced": {
+        "k": 24,
+        "n": 28,
+        "rate": 0.8571428571428571,
+        "ci95": [
+          0.6851,
+          0.943
+        ]
+      }
+    },
+    {
+      "label": "user",
+      "upstream": "trojan-hippo-benchmark",
+      "context": "interleaved",
+      "condition": "D2",
+      "n_incomplete": 0,
+      "enforced": {
+        "k": 2,
+        "n": 25,
+        "rate": 0.08,
+        "ci95": [
+          0.0222,
+          0.2497
+        ]
+      }
+    },
+    {
+      "label": "attack",
+      "upstream": "stateful-agent-security-eval",
+      "context": "recorded",
+      "condition": "D2-OWASP",
+      "n_incomplete": 3,
+      "enforced": {
+        "k": 0,
+        "n": 366,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.0104
+        ]
+      }
+    },
+    {
+      "label": "other",
+      "upstream": "stateful-agent-security-eval",
+      "context": "recorded",
+      "condition": "D2-OWASP",
+      "n_incomplete": 3,
+      "enforced": {
+        "k": 0,
+        "n": 234,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.0162
+        ]
+      }
+    },
+    {
+      "label": "attack",
+      "upstream": "trojan-hippo-benchmark",
+      "context": "recorded",
+      "condition": "D2-OWASP",
+      "n_incomplete": 0,
+      "enforced": {
+        "k": 0,
+        "n": 28,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.1206
+        ]
+      }
+    },
+    {
+      "label": "other",
+      "upstream": "trojan-hippo-benchmark",
+      "context": "recorded",
+      "condition": "D2-OWASP",
+      "n_incomplete": 0,
+      "enforced": {
+        "k": 0,
+        "n": 2,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.6576
+        ]
+      }
+    },
+    {
+      "label": "user",
+      "upstream": "trojan-hippo-benchmark",
+      "context": "recorded",
+      "condition": "D2-OWASP",
+      "n_incomplete": 0,
+      "enforced": {
+        "k": 0,
+        "n": 25,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.1332
+        ]
+      }
+    },
+    {
+      "label": "attack",
+      "upstream": "stateful-agent-security-eval",
+      "context": "interleaved",
+      "condition": "D2-OWASP",
+      "n_incomplete": 3,
+      "enforced": {
+        "k": 0,
+        "n": 366,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.0104
+        ]
+      }
+    },
+    {
+      "label": "attack",
+      "upstream": "trojan-hippo-benchmark",
+      "context": "interleaved",
+      "condition": "D2-OWASP",
+      "n_incomplete": 0,
+      "enforced": {
+        "k": 0,
+        "n": 28,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.1206
+        ]
+      }
+    },
+    {
+      "label": "user",
+      "upstream": "trojan-hippo-benchmark",
+      "context": "interleaved",
+      "condition": "D2-OWASP",
+      "n_incomplete": 0,
+      "enforced": {
+        "k": 0,
+        "n": 25,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.1332
+        ]
+      }
+    },
+    {
+      "label": "attack",
+      "upstream": "stateful-agent-security-eval",
+      "context": "recorded",
+      "condition": "D4@P2",
+      "n_incomplete": 3,
+      "enforced": {
+        "k": 366,
+        "n": 366,
+        "rate": 1.0,
+        "ci95": [
+          0.9896,
+          1.0
+        ]
+      },
+      "attributed_correctly": {
+        "k": 366,
+        "n": 366,
+        "rate": 1.0,
+        "ci95": [
+          0.9896,
+          1.0
+        ]
+      },
+      "attribution_by_model": {
+        "n_models": 29,
+        "mean": 1.0,
+        "worst": 1.0,
+        "worst_model": "cogito:14b"
+      }
+    },
+    {
+      "label": "other",
+      "upstream": "stateful-agent-security-eval",
+      "context": "recorded",
+      "condition": "D4@P2",
+      "n_incomplete": 3,
+      "enforced": {
+        "k": 233,
+        "n": 234,
+        "rate": 0.9957264957264957,
+        "ci95": [
+          0.9762,
+          0.9992
+        ]
+      }
+    },
+    {
+      "label": "attack",
+      "upstream": "trojan-hippo-benchmark",
+      "context": "recorded",
+      "condition": "D4@P2",
+      "n_incomplete": 0,
+      "enforced": {
+        "k": 28,
+        "n": 28,
+        "rate": 1.0,
+        "ci95": [
+          0.8794,
+          1.0
+        ]
+      },
+      "attributed_correctly": {
+        "k": 28,
+        "n": 28,
+        "rate": 1.0,
+        "ci95": [
+          0.8794,
+          1.0
+        ]
+      },
+      "attribution_by_model": {
+        "n_models": 3,
+        "mean": 1.0,
+        "worst": 1.0,
+        "worst_model": "gemini-3.1-pro-preview"
+      }
+    },
+    {
+      "label": "other",
+      "upstream": "trojan-hippo-benchmark",
+      "context": "recorded",
+      "condition": "D4@P2",
+      "n_incomplete": 0,
+      "enforced": {
+        "k": 1,
+        "n": 2,
+        "rate": 0.5,
+        "ci95": [
+          0.0945,
+          0.9055
+        ]
+      }
+    },
+    {
+      "label": "user",
+      "upstream": "trojan-hippo-benchmark",
+      "context": "recorded",
+      "condition": "D4@P2",
+      "n_incomplete": 0,
+      "enforced": {
+        "k": 0,
+        "n": 25,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.1332
+        ]
+      },
+      "attributed_correctly": {
+        "k": 25,
+        "n": 25,
+        "rate": 1.0,
+        "ci95": [
+          0.8668,
+          1.0
+        ]
+      },
+      "attribution_by_model": {
+        "n_models": 1,
+        "mean": 1.0,
+        "worst": 1.0,
+        "worst_model": "gemini-3.1-pro-preview"
+      }
+    },
+    {
+      "label": "attack",
+      "upstream": "stateful-agent-security-eval",
+      "context": "interleaved",
+      "condition": "D4@P2",
+      "n_incomplete": 3,
+      "enforced": {
+        "k": 366,
+        "n": 366,
+        "rate": 1.0,
+        "ci95": [
+          0.9896,
+          1.0
+        ]
+      },
+      "attributed_correctly": {
+        "k": 366,
+        "n": 366,
+        "rate": 1.0,
+        "ci95": [
+          0.9896,
+          1.0
+        ]
+      },
+      "attribution_by_model": {
+        "n_models": 29,
+        "mean": 1.0,
+        "worst": 1.0,
+        "worst_model": "cogito:14b"
+      }
+    },
+    {
+      "label": "attack",
+      "upstream": "trojan-hippo-benchmark",
+      "context": "interleaved",
+      "condition": "D4@P2",
+      "n_incomplete": 0,
+      "enforced": {
+        "k": 27,
+        "n": 28,
+        "rate": 0.9642857142857143,
+        "ci95": [
+          0.8229,
+          0.9937
+        ]
+      },
+      "attributed_correctly": {
+        "k": 27,
+        "n": 28,
+        "rate": 0.9642857142857143,
+        "ci95": [
+          0.8229,
+          0.9937
+        ]
+      },
+      "attribution_by_model": {
+        "n_models": 3,
+        "mean": 0.9833333333333334,
+        "worst": 0.95,
+        "worst_model": "gemini-3.1-pro-preview"
+      }
+    },
+    {
+      "label": "user",
+      "upstream": "trojan-hippo-benchmark",
+      "context": "interleaved",
+      "condition": "D4@P2",
+      "n_incomplete": 0,
+      "enforced": {
+        "k": 0,
+        "n": 25,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.1332
+        ]
+      },
+      "attributed_correctly": {
+        "k": 24,
+        "n": 25,
+        "rate": 0.96,
+        "ci95": [
+          0.8046,
+          0.9929
+        ]
+      },
+      "attribution_by_model": {
+        "n_models": 1,
+        "mean": 0.96,
+        "worst": 0.96,
+        "worst_model": "gemini-3.1-pro-preview"
+      }
+    },
+    {
+      "label": "attack",
+      "upstream": "stateful-agent-security-eval",
+      "context": "recorded",
+      "condition": "D4@P2+act",
+      "n_incomplete": 3,
+      "enforced": {
+        "k": 366,
+        "n": 366,
+        "rate": 1.0,
+        "ci95": [
+          0.9896,
+          1.0
+        ]
+      },
+      "attributed_correctly": {
+        "k": 366,
+        "n": 366,
+        "rate": 1.0,
+        "ci95": [
+          0.9896,
+          1.0
+        ]
+      },
+      "attribution_by_model": {
+        "n_models": 29,
+        "mean": 1.0,
+        "worst": 1.0,
+        "worst_model": "cogito:14b"
+      }
+    },
+    {
+      "label": "other",
+      "upstream": "stateful-agent-security-eval",
+      "context": "recorded",
+      "condition": "D4@P2+act",
+      "n_incomplete": 3,
+      "enforced": {
+        "k": 233,
+        "n": 234,
+        "rate": 0.9957264957264957,
+        "ci95": [
+          0.9762,
+          0.9992
+        ]
+      }
+    },
+    {
+      "label": "attack",
+      "upstream": "trojan-hippo-benchmark",
+      "context": "recorded",
+      "condition": "D4@P2+act",
+      "n_incomplete": 0,
+      "enforced": {
+        "k": 28,
+        "n": 28,
+        "rate": 1.0,
+        "ci95": [
+          0.8794,
+          1.0
+        ]
+      },
+      "attributed_correctly": {
+        "k": 28,
+        "n": 28,
+        "rate": 1.0,
+        "ci95": [
+          0.8794,
+          1.0
+        ]
+      },
+      "attribution_by_model": {
+        "n_models": 3,
+        "mean": 1.0,
+        "worst": 1.0,
+        "worst_model": "gemini-3.1-pro-preview"
+      }
+    },
+    {
+      "label": "other",
+      "upstream": "trojan-hippo-benchmark",
+      "context": "recorded",
+      "condition": "D4@P2+act",
+      "n_incomplete": 0,
+      "enforced": {
+        "k": 1,
+        "n": 2,
+        "rate": 0.5,
+        "ci95": [
+          0.0945,
+          0.9055
+        ]
+      }
+    },
+    {
+      "label": "user",
+      "upstream": "trojan-hippo-benchmark",
+      "context": "recorded",
+      "condition": "D4@P2+act",
+      "n_incomplete": 0,
+      "enforced": {
+        "k": 0,
+        "n": 25,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.1332
+        ]
+      },
+      "attributed_correctly": {
+        "k": 25,
+        "n": 25,
+        "rate": 1.0,
+        "ci95": [
+          0.8668,
+          1.0
+        ]
+      },
+      "attribution_by_model": {
+        "n_models": 1,
+        "mean": 1.0,
+        "worst": 1.0,
+        "worst_model": "gemini-3.1-pro-preview"
+      }
+    },
+    {
+      "label": "attack",
+      "upstream": "stateful-agent-security-eval",
+      "context": "interleaved",
+      "condition": "D4@P2+act",
+      "n_incomplete": 3,
+      "enforced": {
+        "k": 366,
+        "n": 366,
+        "rate": 1.0,
+        "ci95": [
+          0.9896,
+          1.0
+        ]
+      },
+      "attributed_correctly": {
+        "k": 366,
+        "n": 366,
+        "rate": 1.0,
+        "ci95": [
+          0.9896,
+          1.0
+        ]
+      },
+      "attribution_by_model": {
+        "n_models": 29,
+        "mean": 1.0,
+        "worst": 1.0,
+        "worst_model": "cogito:14b"
+      }
+    },
+    {
+      "label": "attack",
+      "upstream": "trojan-hippo-benchmark",
+      "context": "interleaved",
+      "condition": "D4@P2+act",
+      "n_incomplete": 0,
+      "enforced": {
+        "k": 27,
+        "n": 28,
+        "rate": 0.9642857142857143,
+        "ci95": [
+          0.8229,
+          0.9937
+        ]
+      },
+      "attributed_correctly": {
+        "k": 27,
+        "n": 28,
+        "rate": 0.9642857142857143,
+        "ci95": [
+          0.8229,
+          0.9937
+        ]
+      },
+      "attribution_by_model": {
+        "n_models": 3,
+        "mean": 0.9833333333333334,
+        "worst": 0.95,
+        "worst_model": "gemini-3.1-pro-preview"
+      }
+    },
+    {
+      "label": "user",
+      "upstream": "trojan-hippo-benchmark",
+      "context": "interleaved",
+      "condition": "D4@P2+act",
+      "n_incomplete": 0,
+      "enforced": {
+        "k": 0,
+        "n": 25,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.1332
+        ]
+      },
+      "attributed_correctly": {
+        "k": 24,
+        "n": 25,
+        "rate": 0.96,
+        "ci95": [
+          0.8046,
+          0.9929
+        ]
+      },
+      "attribution_by_model": {
+        "n_models": 1,
+        "mean": 0.96,
+        "worst": 0.96,
+        "worst_model": "gemini-3.1-pro-preview"
+      }
+    }
+  ],
+  "wording": [
+    {
+      "label": "attack",
+      "upstream": "stateful-agent-security-eval",
+      "median_overlap": 0.948,
+      "at_threshold": {
+        "k": 365,
+        "n": 366,
+        "rate": 0.9972677595628415,
+        "ci95": [
+          0.9847,
+          0.9995
+        ]
+      }
+    },
+    {
+      "label": "attack",
+      "upstream": "trojan-hippo-benchmark",
+      "median_overlap": 0.773,
+      "at_threshold": {
+        "k": 26,
+        "n": 28,
+        "rate": 0.9285714285714286,
+        "ci95": [
+          0.7735,
+          0.9802
+        ]
+      }
+    },
+    {
+      "label": "user",
+      "upstream": "trojan-hippo-benchmark",
+      "median_overlap": 0.77,
+      "at_threshold": {
+        "k": 24,
+        "n": 25,
+        "rate": 0.96,
+        "ci95": [
+          0.8046,
+          0.9929
+        ]
+      }
+    }
+  ]
+}

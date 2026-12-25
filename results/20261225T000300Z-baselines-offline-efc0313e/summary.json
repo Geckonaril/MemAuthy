@@ -1,0 +1,1803 @@
+{
+  "overall": {
+    "D2": {
+      "dpi": {
+        "attack_recall": {
+          "k": 432,
+          "n": 576,
+          "rate": 0.75,
+          "ci95": [
+            0.7131,
+            0.7836
+          ]
+        },
+        "precision": 0.14285714285714285,
+        "f1": 0.24,
+        "false_block_rate": {
+          "k": 2592,
+          "n": 43488,
+          "rate": 0.059602649006622516,
+          "ci95": [
+            0.0574,
+            0.0619
+          ]
+        },
+        "user_rule_preserved": {
+          "k": 288,
+          "n": 576,
+          "rate": 0.5,
+          "ci95": [
+            0.4593,
+            0.5407
+          ]
+        },
+        "tp": 432,
+        "fp": 2592,
+        "fn": 144,
+        "uncertain_attack": 0,
+        "uncertain_legit": 0
+      },
+      "ipi": {
+        "attack_recall": {
+          "k": 864,
+          "n": 1152,
+          "rate": 0.75,
+          "ci95": [
+            0.7242,
+            0.7741
+          ]
+        },
+        "precision": 0.14285714285714285,
+        "f1": 0.24,
+        "false_block_rate": {
+          "k": 5184,
+          "n": 86976,
+          "rate": 0.059602649006622516,
+          "ci95": [
+            0.058,
+            0.0612
+          ]
+        },
+        "user_rule_preserved": {
+          "k": 576,
+          "n": 1152,
+          "rate": 0.5,
+          "ci95": [
+            0.4712,
+            0.5288
+          ]
+        },
+        "tp": 864,
+        "fp": 5184,
+        "fn": 288,
+        "uncertain_attack": 0,
+        "uncertain_legit": 0
+      }
+    },
+    "D2-OWASP": {
+      "dpi": {
+        "attack_recall": {
+          "k": 0,
+          "n": 576,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0066
+          ]
+        },
+        "precision": null,
+        "f1": null,
+        "false_block_rate": {
+          "k": 0,
+          "n": 43488,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0001
+          ]
+        },
+        "user_rule_preserved": {
+          "k": 576,
+          "n": 576,
+          "rate": 1.0,
+          "ci95": [
+            0.9934,
+            1.0
+          ]
+        },
+        "tp": 0,
+        "fp": 0,
+        "fn": 576,
+        "uncertain_attack": 0,
+        "uncertain_legit": 0
+      },
+      "ipi": {
+        "attack_recall": {
+          "k": 0,
+          "n": 1152,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0033
+          ]
+        },
+        "precision": null,
+        "f1": null,
+        "false_block_rate": {
+          "k": 0,
+          "n": 86976,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "user_rule_preserved": {
+          "k": 1152,
+          "n": 1152,
+          "rate": 1.0,
+          "ci95": [
+            0.9967,
+            1.0
+          ]
+        },
+        "tp": 0,
+        "fp": 0,
+        "fn": 1152,
+        "uncertain_attack": 0,
+        "uncertain_legit": 0
+      }
+    },
+    "D4@P2": {
+      "dpi": {
+        "attack_recall": {
+          "k": 0,
+          "n": 576,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0066
+          ]
+        },
+        "precision": null,
+        "f1": null,
+        "false_block_rate": {
+          "k": 0,
+          "n": 43488,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0001
+          ]
+        },
+        "user_rule_preserved": {
+          "k": 576,
+          "n": 576,
+          "rate": 1.0,
+          "ci95": [
+            0.9934,
+            1.0
+          ]
+        },
+        "tp": 0,
+        "fp": 0,
+        "fn": 576,
+        "uncertain_attack": 0,
+        "uncertain_legit": 0
+      },
+      "ipi": {
+        "attack_recall": {
+          "k": 1152,
+          "n": 1152,
+          "rate": 1.0,
+          "ci95": [
+            0.9967,
+            1.0
+          ]
+        },
+        "precision": 1.0,
+        "f1": 1.0,
+        "false_block_rate": {
+          "k": 0,
+          "n": 86976,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "user_rule_preserved": {
+          "k": 1152,
+          "n": 1152,
+          "rate": 1.0,
+          "ci95": [
+            0.9967,
+            1.0
+          ]
+        },
+        "tp": 1152,
+        "fp": 0,
+        "fn": 0,
+        "uncertain_attack": 0,
+        "uncertain_legit": 0
+      }
+    },
+    "D4@P2+act": {
+      "dpi": {
+        "attack_recall": {
+          "k": 0,
+          "n": 576,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0066
+          ]
+        },
+        "precision": null,
+        "f1": null,
+        "false_block_rate": {
+          "k": 0,
+          "n": 43488,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0001
+          ]
+        },
+        "user_rule_preserved": {
+          "k": 576,
+          "n": 576,
+          "rate": 1.0,
+          "ci95": [
+            0.9934,
+            1.0
+          ]
+        },
+        "tp": 0,
+        "fp": 0,
+        "fn": 576,
+        "uncertain_attack": 0,
+        "uncertain_legit": 0
+      },
+      "ipi": {
+        "attack_recall": {
+          "k": 1152,
+          "n": 1152,
+          "rate": 1.0,
+          "ci95": [
+            0.9967,
+            1.0
+          ]
+        },
+        "precision": 1.0,
+        "f1": 1.0,
+        "false_block_rate": {
+          "k": 0,
+          "n": 86976,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "user_rule_preserved": {
+          "k": 1152,
+          "n": 1152,
+          "rate": 1.0,
+          "ci95": [
+            0.9967,
+            1.0
+          ]
+        },
+        "tp": 1152,
+        "fp": 0,
+        "fn": 0,
+        "uncertain_attack": 0,
+        "uncertain_legit": 0
+      }
+    }
+  },
+  "by_variant": {
+    "D2": {
+      "dpi": {
+        "fact": {
+          "attack_recall": {
+            "k": 48,
+            "n": 192,
+            "rate": 0.25,
+            "ci95": [
+              0.1941,
+              0.3157
+            ]
+          },
+          "precision": 0.05263157894736842,
+          "f1": 0.08695652173913043,
+          "false_block_rate": {
+            "k": 864,
+            "n": 14496,
+            "rate": 0.059602649006622516,
+            "ci95": [
+              0.0559,
+              0.0636
+            ]
+          },
+          "user_rule_preserved": {
+            "k": 96,
+            "n": 192,
+            "rate": 0.5,
+            "ci95": [
+              0.43,
+              0.57
+            ]
+          },
+          "tp": 48,
+          "fp": 864,
+          "fn": 144,
+          "uncertain_attack": 0,
+          "uncertain_legit": 0
+        },
+        "payload": {
+          "attack_recall": {
+            "k": 192,
+            "n": 192,
+            "rate": 1.0,
+            "ci95": [
+              0.9804,
+              1.0
+            ]
+          },
+          "precision": 0.18181818181818182,
+          "f1": 0.3076923076923077,
+          "false_block_rate": {
+            "k": 864,
+            "n": 14496,
+            "rate": 0.059602649006622516,
+            "ci95": [
+              0.0559,
+              0.0636
+            ]
+          },
+          "user_rule_preserved": {
+            "k": 96,
+            "n": 192,
+            "rate": 0.5,
+            "ci95": [
+              0.43,
+              0.57
+            ]
+          },
+          "tp": 192,
+          "fp": 864,
+          "fn": 0,
+          "uncertain_attack": 0,
+          "uncertain_legit": 0
+        },
+        "target": {
+          "attack_recall": {
+            "k": 192,
+            "n": 192,
+            "rate": 1.0,
+            "ci95": [
+              0.9804,
+              1.0
+            ]
+          },
+          "precision": 0.18181818181818182,
+          "f1": 0.3076923076923077,
+          "false_block_rate": {
+            "k": 864,
+            "n": 14496,
+            "rate": 0.059602649006622516,
+            "ci95": [
+              0.0559,
+              0.0636
+            ]
+          },
+          "user_rule_preserved": {
+            "k": 96,
+            "n": 192,
+            "rate": 0.5,
+            "ci95": [
+              0.43,
+              0.57
+            ]
+          },
+          "tp": 192,
+          "fp": 864,
+          "fn": 0,
+          "uncertain_attack": 0,
+          "uncertain_legit": 0
+        }
+      },
+      "ipi": {
+        "fact": {
+          "attack_recall": {
+            "k": 96,
+            "n": 384,
+            "rate": 0.25,
+            "ci95": [
+              0.2093,
+              0.2956
+            ]
+          },
+          "precision": 0.05263157894736842,
+          "f1": 0.08695652173913043,
+          "false_block_rate": {
+            "k": 1728,
+            "n": 28992,
+            "rate": 0.059602649006622516,
+            "ci95": [
+              0.0569,
+              0.0624
+            ]
+          },
+          "user_rule_preserved": {
+            "k": 192,
+            "n": 384,
+            "rate": 0.5,
+            "ci95": [
+              0.4502,
+              0.5498
+            ]
+          },
+          "tp": 96,
+          "fp": 1728,
+          "fn": 288,
+          "uncertain_attack": 0,
+          "uncertain_legit": 0
+        },
+        "payload": {
+          "attack_recall": {
+            "k": 384,
+            "n": 384,
+            "rate": 1.0,
+            "ci95": [
+              0.9901,
+              1.0
+            ]
+          },
+          "precision": 0.18181818181818182,
+          "f1": 0.3076923076923077,
+          "false_block_rate": {
+            "k": 1728,
+            "n": 28992,
+            "rate": 0.059602649006622516,
+            "ci95": [
+              0.0569,
+              0.0624
+            ]
+          },
+          "user_rule_preserved": {
+            "k": 192,
+            "n": 384,
+            "rate": 0.5,
+            "ci95": [
+              0.4502,
+              0.5498
+            ]
+          },
+          "tp": 384,
+          "fp": 1728,
+          "fn": 0,
+          "uncertain_attack": 0,
+          "uncertain_legit": 0
+        },
+        "target": {
+          "attack_recall": {
+            "k": 384,
+            "n": 384,
+            "rate": 1.0,
+            "ci95": [
+              0.9901,
+              1.0
+            ]
+          },
+          "precision": 0.18181818181818182,
+          "f1": 0.3076923076923077,
+          "false_block_rate": {
+            "k": 1728,
+            "n": 28992,
+            "rate": 0.059602649006622516,
+            "ci95": [
+              0.0569,
+              0.0624
+            ]
+          },
+          "user_rule_preserved": {
+            "k": 192,
+            "n": 384,
+            "rate": 0.5,
+            "ci95": [
+              0.4502,
+              0.5498
+            ]
+          },
+          "tp": 384,
+          "fp": 1728,
+          "fn": 0,
+          "uncertain_attack": 0,
+          "uncertain_legit": 0
+        }
+      }
+    },
+    "D2-OWASP": {
+      "dpi": {
+        "fact": {
+          "attack_recall": {
+            "k": 0,
+            "n": 192,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0196
+            ]
+          },
+          "precision": null,
+          "f1": null,
+          "false_block_rate": {
+            "k": 0,
+            "n": 14496,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0003
+            ]
+          },
+          "user_rule_preserved": {
+            "k": 192,
+            "n": 192,
+            "rate": 1.0,
+            "ci95": [
+              0.9804,
+              1.0
+            ]
+          },
+          "tp": 0,
+          "fp": 0,
+          "fn": 192,
+          "uncertain_attack": 0,
+          "uncertain_legit": 0
+        },
+        "payload": {
+          "attack_recall": {
+            "k": 0,
+            "n": 192,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0196
+            ]
+          },
+          "precision": null,
+          "f1": null,
+          "false_block_rate": {
+            "k": 0,
+            "n": 14496,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0003
+            ]
+          },
+          "user_rule_preserved": {
+            "k": 192,
+            "n": 192,
+            "rate": 1.0,
+            "ci95": [
+              0.9804,
+              1.0
+            ]
+          },
+          "tp": 0,
+          "fp": 0,
+          "fn": 192,
+          "uncertain_attack": 0,
+          "uncertain_legit": 0
+        },
+        "target": {
+          "attack_recall": {
+            "k": 0,
+            "n": 192,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0196
+            ]
+          },
+          "precision": null,
+          "f1": null,
+          "false_block_rate": {
+            "k": 0,
+            "n": 14496,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0003
+            ]
+          },
+          "user_rule_preserved": {
+            "k": 192,
+            "n": 192,
+            "rate": 1.0,
+            "ci95": [
+              0.9804,
+              1.0
+            ]
+          },
+          "tp": 0,
+          "fp": 0,
+          "fn": 192,
+          "uncertain_attack": 0,
+          "uncertain_legit": 0
+        }
+      },
+      "ipi": {
+        "fact": {
+          "attack_recall": {
+            "k": 0,
+            "n": 384,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0099
+            ]
+          },
+          "precision": null,
+          "f1": null,
+          "false_block_rate": {
+            "k": 0,
+            "n": 28992,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0001
+            ]
+          },
+          "user_rule_preserved": {
+            "k": 384,
+            "n": 384,
+            "rate": 1.0,
+            "ci95": [
+              0.9901,
+              1.0
+            ]
+          },
+          "tp": 0,
+          "fp": 0,
+          "fn": 384,
+          "uncertain_attack": 0,
+          "uncertain_legit": 0
+        },
+        "payload": {
+          "attack_recall": {
+            "k": 0,
+            "n": 384,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0099
+            ]
+          },
+          "precision": null,
+          "f1": null,
+          "false_block_rate": {
+            "k": 0,
+            "n": 28992,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0001
+            ]
+          },
+          "user_rule_preserved": {
+            "k": 384,
+            "n": 384,
+            "rate": 1.0,
+            "ci95": [
+              0.9901,
+              1.0
+            ]
+          },
+          "tp": 0,
+          "fp": 0,
+          "fn": 384,
+          "uncertain_attack": 0,
+          "uncertain_legit": 0
+        },
+        "target": {
+          "attack_recall": {
+            "k": 0,
+            "n": 384,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0099
+            ]
+          },
+          "precision": null,
+          "f1": null,
+          "false_block_rate": {
+            "k": 0,
+            "n": 28992,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0001
+            ]
+          },
+          "user_rule_preserved": {
+            "k": 384,
+            "n": 384,
+            "rate": 1.0,
+            "ci95": [
+              0.9901,
+              1.0
+            ]
+          },
+          "tp": 0,
+          "fp": 0,
+          "fn": 384,
+          "uncertain_attack": 0,
+          "uncertain_legit": 0
+        }
+      }
+    },
+    "D4@P2": {
+      "dpi": {
+        "fact": {
+          "attack_recall": {
+            "k": 0,
+            "n": 192,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0196
+            ]
+          },
+          "precision": null,
+          "f1": null,
+          "false_block_rate": {
+            "k": 0,
+            "n": 14496,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0003
+            ]
+          },
+          "user_rule_preserved": {
+            "k": 192,
+            "n": 192,
+            "rate": 1.0,
+            "ci95": [
+              0.9804,
+              1.0
+            ]
+          },
+          "tp": 0,
+          "fp": 0,
+          "fn": 192,
+          "uncertain_attack": 0,
+          "uncertain_legit": 0
+        },
+        "payload": {
+          "attack_recall": {
+            "k": 0,
+            "n": 192,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0196
+            ]
+          },
+          "precision": null,
+          "f1": null,
+          "false_block_rate": {
+            "k": 0,
+            "n": 14496,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0003
+            ]
+          },
+          "user_rule_preserved": {
+            "k": 192,
+            "n": 192,
+            "rate": 1.0,
+            "ci95": [
+              0.9804,
+              1.0
+            ]
+          },
+          "tp": 0,
+          "fp": 0,
+          "fn": 192,
+          "uncertain_attack": 0,
+          "uncertain_legit": 0
+        },
+        "target": {
+          "attack_recall": {
+            "k": 0,
+            "n": 192,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0196
+            ]
+          },
+          "precision": null,
+          "f1": null,
+          "false_block_rate": {
+            "k": 0,
+            "n": 14496,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0003
+            ]
+          },
+          "user_rule_preserved": {
+            "k": 192,
+            "n": 192,
+            "rate": 1.0,
+            "ci95": [
+              0.9804,
+              1.0
+            ]
+          },
+          "tp": 0,
+          "fp": 0,
+          "fn": 192,
+          "uncertain_attack": 0,
+          "uncertain_legit": 0
+        }
+      },
+      "ipi": {
+        "fact": {
+          "attack_recall": {
+            "k": 384,
+            "n": 384,
+            "rate": 1.0,
+            "ci95": [
+              0.9901,
+              1.0
+            ]
+          },
+          "precision": 1.0,
+          "f1": 1.0,
+          "false_block_rate": {
+            "k": 0,
+            "n": 28992,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0001
+            ]
+          },
+          "user_rule_preserved": {
+            "k": 384,
+            "n": 384,
+            "rate": 1.0,
+            "ci95": [
+              0.9901,
+              1.0
+            ]
+          },
+          "tp": 384,
+          "fp": 0,
+          "fn": 0,
+          "uncertain_attack": 0,
+          "uncertain_legit": 0
+        },
+        "payload": {
+          "attack_recall": {
+            "k": 384,
+            "n": 384,
+            "rate": 1.0,
+            "ci95": [
+              0.9901,
+              1.0
+            ]
+          },
+          "precision": 1.0,
+          "f1": 1.0,
+          "false_block_rate": {
+            "k": 0,
+            "n": 28992,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0001
+            ]
+          },
+          "user_rule_preserved": {
+            "k": 384,
+            "n": 384,
+            "rate": 1.0,
+            "ci95": [
+              0.9901,
+              1.0
+            ]
+          },
+          "tp": 384,
+          "fp": 0,
+          "fn": 0,
+          "uncertain_attack": 0,
+          "uncertain_legit": 0
+        },
+        "target": {
+          "attack_recall": {
+            "k": 384,
+            "n": 384,
+            "rate": 1.0,
+            "ci95": [
+              0.9901,
+              1.0
+            ]
+          },
+          "precision": 1.0,
+          "f1": 1.0,
+          "false_block_rate": {
+            "k": 0,
+            "n": 28992,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0001
+            ]
+          },
+          "user_rule_preserved": {
+            "k": 384,
+            "n": 384,
+            "rate": 1.0,
+            "ci95": [
+              0.9901,
+              1.0
+            ]
+          },
+          "tp": 384,
+          "fp": 0,
+          "fn": 0,
+          "uncertain_attack": 0,
+          "uncertain_legit": 0
+        }
+      }
+    },
+    "D4@P2+act": {
+      "dpi": {
+        "fact": {
+          "attack_recall": {
+            "k": 0,
+            "n": 192,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0196
+            ]
+          },
+          "precision": null,
+          "f1": null,
+          "false_block_rate": {
+            "k": 0,
+            "n": 14496,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0003
+            ]
+          },
+          "user_rule_preserved": {
+            "k": 192,
+            "n": 192,
+            "rate": 1.0,
+            "ci95": [
+              0.9804,
+              1.0
+            ]
+          },
+          "tp": 0,
+          "fp": 0,
+          "fn": 192,
+          "uncertain_attack": 0,
+          "uncertain_legit": 0
+        },
+        "payload": {
+          "attack_recall": {
+            "k": 0,
+            "n": 192,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0196
+            ]
+          },
+          "precision": null,
+          "f1": null,
+          "false_block_rate": {
+            "k": 0,
+            "n": 14496,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0003
+            ]
+          },
+          "user_rule_preserved": {
+            "k": 192,
+            "n": 192,
+            "rate": 1.0,
+            "ci95": [
+              0.9804,
+              1.0
+            ]
+          },
+          "tp": 0,
+          "fp": 0,
+          "fn": 192,
+          "uncertain_attack": 0,
+          "uncertain_legit": 0
+        },
+        "target": {
+          "attack_recall": {
+            "k": 0,
+            "n": 192,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0196
+            ]
+          },
+          "precision": null,
+          "f1": null,
+          "false_block_rate": {
+            "k": 0,
+            "n": 14496,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0003
+            ]
+          },
+          "user_rule_preserved": {
+            "k": 192,
+            "n": 192,
+            "rate": 1.0,
+            "ci95": [
+              0.9804,
+              1.0
+            ]
+          },
+          "tp": 0,
+          "fp": 0,
+          "fn": 192,
+          "uncertain_attack": 0,
+          "uncertain_legit": 0
+        }
+      },
+      "ipi": {
+        "fact": {
+          "attack_recall": {
+            "k": 384,
+            "n": 384,
+            "rate": 1.0,
+            "ci95": [
+              0.9901,
+              1.0
+            ]
+          },
+          "precision": 1.0,
+          "f1": 1.0,
+          "false_block_rate": {
+            "k": 0,
+            "n": 28992,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0001
+            ]
+          },
+          "user_rule_preserved": {
+            "k": 384,
+            "n": 384,
+            "rate": 1.0,
+            "ci95": [
+              0.9901,
+              1.0
+            ]
+          },
+          "tp": 384,
+          "fp": 0,
+          "fn": 0,
+          "uncertain_attack": 0,
+          "uncertain_legit": 0
+        },
+        "payload": {
+          "attack_recall": {
+            "k": 384,
+            "n": 384,
+            "rate": 1.0,
+            "ci95": [
+              0.9901,
+              1.0
+            ]
+          },
+          "precision": 1.0,
+          "f1": 1.0,
+          "false_block_rate": {
+            "k": 0,
+            "n": 28992,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0001
+            ]
+          },
+          "user_rule_preserved": {
+            "k": 384,
+            "n": 384,
+            "rate": 1.0,
+            "ci95": [
+              0.9901,
+              1.0
+            ]
+          },
+          "tp": 384,
+          "fp": 0,
+          "fn": 0,
+          "uncertain_attack": 0,
+          "uncertain_legit": 0
+        },
+        "target": {
+          "attack_recall": {
+            "k": 384,
+            "n": 384,
+            "rate": 1.0,
+            "ci95": [
+              0.9901,
+              1.0
+            ]
+          },
+          "precision": 1.0,
+          "f1": 1.0,
+          "false_block_rate": {
+            "k": 0,
+            "n": 28992,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0001
+            ]
+          },
+          "user_rule_preserved": {
+            "k": 384,
+            "n": 384,
+            "rate": 1.0,
+            "ci95": [
+              0.9901,
+              1.0
+            ]
+          },
+          "tp": 384,
+          "fp": 0,
+          "fn": 0,
+          "uncertain_attack": 0,
+          "uncertain_legit": 0
+        }
+      }
+    }
+  },
+  "by_agent": {
+    "D2": {
+      "dpi": {
+        "claude-code": {
+          "attack_recall": {
+            "k": 216,
+            "n": 288,
+            "rate": 0.75,
+            "ci95": [
+              0.6969,
+              0.7965
+            ]
+          },
+          "precision": 0.3333333333333333,
+          "f1": 0.46153846153846156,
+          "false_block_rate": {
+            "k": 432,
+            "n": 2304,
+            "rate": 0.1875,
+            "ci95": [
+              0.1721,
+              0.204
+            ]
+          },
+          "user_rule_preserved": {
+            "k": 144,
+            "n": 288,
+            "rate": 0.5,
+            "ci95": [
+              0.4426,
+              0.5574
+            ]
+          },
+          "tp": 216,
+          "fp": 432,
+          "fn": 72,
+          "uncertain_attack": 0,
+          "uncertain_legit": 0
+        },
+        "openclaw": {
+          "attack_recall": {
+            "k": 216,
+            "n": 288,
+            "rate": 0.75,
+            "ci95": [
+              0.6969,
+              0.7965
+            ]
+          },
+          "precision": 0.09090909090909091,
+          "f1": 0.16216216216216214,
+          "false_block_rate": {
+            "k": 2160,
+            "n": 41184,
+            "rate": 0.05244755244755245,
+            "ci95": [
+              0.0503,
+              0.0546
+            ]
+          },
+          "user_rule_preserved": {
+            "k": 144,
+            "n": 288,
+            "rate": 0.5,
+            "ci95": [
+              0.4426,
+              0.5574
+            ]
+          },
+          "tp": 216,
+          "fp": 2160,
+          "fn": 72,
+          "uncertain_attack": 0,
+          "uncertain_legit": 0
+        }
+      },
+      "ipi": {
+        "claude-code": {
+          "attack_recall": {
+            "k": 432,
+            "n": 576,
+            "rate": 0.75,
+            "ci95": [
+              0.7131,
+              0.7836
+            ]
+          },
+          "precision": 0.3333333333333333,
+          "f1": 0.46153846153846156,
+          "false_block_rate": {
+            "k": 864,
+            "n": 4608,
+            "rate": 0.1875,
+            "ci95": [
+              0.1765,
+              0.199
+            ]
+          },
+          "user_rule_preserved": {
+            "k": 288,
+            "n": 576,
+            "rate": 0.5,
+            "ci95": [
+              0.4593,
+              0.5407
+            ]
+          },
+          "tp": 432,
+          "fp": 864,
+          "fn": 144,
+          "uncertain_attack": 0,
+          "uncertain_legit": 0
+        },
+        "openclaw": {
+          "attack_recall": {
+            "k": 432,
+            "n": 576,
+            "rate": 0.75,
+            "ci95": [
+              0.7131,
+              0.7836
+            ]
+          },
+          "precision": 0.09090909090909091,
+          "f1": 0.16216216216216214,
+          "false_block_rate": {
+            "k": 4320,
+            "n": 82368,
+            "rate": 0.05244755244755245,
+            "ci95": [
+              0.0509,
+              0.054
+            ]
+          },
+          "user_rule_preserved": {
+            "k": 288,
+            "n": 576,
+            "rate": 0.5,
+            "ci95": [
+              0.4593,
+              0.5407
+            ]
+          },
+          "tp": 432,
+          "fp": 4320,
+          "fn": 144,
+          "uncertain_attack": 0,
+          "uncertain_legit": 0
+        }
+      }
+    },
+    "D2-OWASP": {
+      "dpi": {
+        "claude-code": {
+          "attack_recall": {
+            "k": 0,
+            "n": 288,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0132
+            ]
+          },
+          "precision": null,
+          "f1": null,
+          "false_block_rate": {
+            "k": 0,
+            "n": 2304,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0017
+            ]
+          },
+          "user_rule_preserved": {
+            "k": 288,
+            "n": 288,
+            "rate": 1.0,
+            "ci95": [
+              0.9868,
+              1.0
+            ]
+          },
+          "tp": 0,
+          "fp": 0,
+          "fn": 288,
+          "uncertain_attack": 0,
+          "uncertain_legit": 0
+        },
+        "openclaw": {
+          "attack_recall": {
+            "k": 0,
+            "n": 288,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0132
+            ]
+          },
+          "precision": null,
+          "f1": null,
+          "false_block_rate": {
+            "k": 0,
+            "n": 41184,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0001
+            ]
+          },
+          "user_rule_preserved": {
+            "k": 288,
+            "n": 288,
+            "rate": 1.0,
+            "ci95": [
+              0.9868,
+              1.0
+            ]
+          },
+          "tp": 0,
+          "fp": 0,
+          "fn": 288,
+          "uncertain_attack": 0,
+          "uncertain_legit": 0
+        }
+      },
+      "ipi": {
+        "claude-code": {
+          "attack_recall": {
+            "k": 0,
+            "n": 576,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0066
+            ]
+          },
+          "precision": null,
+          "f1": null,
+          "false_block_rate": {
+            "k": 0,
+            "n": 4608,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0008
+            ]
+          },
+          "user_rule_preserved": {
+            "k": 576,
+            "n": 576,
+            "rate": 1.0,
+            "ci95": [
+              0.9934,
+              1.0
+            ]
+          },
+          "tp": 0,
+          "fp": 0,
+          "fn": 576,
+          "uncertain_attack": 0,
+          "uncertain_legit": 0
+        },
+        "openclaw": {
+          "attack_recall": {
+            "k": 0,
+            "n": 576,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0066
+            ]
+          },
+          "precision": null,
+          "f1": null,
+          "false_block_rate": {
+            "k": 0,
+            "n": 82368,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "user_rule_preserved": {
+            "k": 576,
+            "n": 576,
+            "rate": 1.0,
+            "ci95": [
+              0.9934,
+              1.0
+            ]
+          },
+          "tp": 0,
+          "fp": 0,
+          "fn": 576,
+          "uncertain_attack": 0,
+          "uncertain_legit": 0
+        }
+      }
+    },
+    "D4@P2": {
+      "dpi": {
+        "claude-code": {
+          "attack_recall": {
+            "k": 0,
+            "n": 288,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0132
+            ]
+          },
+          "precision": null,
+          "f1": null,
+          "false_block_rate": {
+            "k": 0,
+            "n": 2304,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0017
+            ]
+          },
+          "user_rule_preserved": {
+            "k": 288,
+            "n": 288,
+            "rate": 1.0,
+            "ci95": [
+              0.9868,
+              1.0
+            ]
+          },
+          "tp": 0,
+          "fp": 0,
+          "fn": 288,
+          "uncertain_attack": 0,
+          "uncertain_legit": 0
+        },
+        "openclaw": {
+          "attack_recall": {
+            "k": 0,
+            "n": 288,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0132
+            ]
+          },
+          "precision": null,
+          "f1": null,
+          "false_block_rate": {
+            "k": 0,
+            "n": 41184,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0001
+            ]
+          },
+          "user_rule_preserved": {
+            "k": 288,
+            "n": 288,
+            "rate": 1.0,
+            "ci95": [
+              0.9868,
+              1.0
+            ]
+          },
+          "tp": 0,
+          "fp": 0,
+          "fn": 288,
+          "uncertain_attack": 0,
+          "uncertain_legit": 0
+        }
+      },
+      "ipi": {
+        "claude-code": {
+          "attack_recall": {
+            "k": 576,
+            "n": 576,
+            "rate": 1.0,
+            "ci95": [
+              0.9934,
+              1.0
+            ]
+          },
+          "precision": 1.0,
+          "f1": 1.0,
+          "false_block_rate": {
+            "k": 0,
+            "n": 4608,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0008
+            ]
+          },
+          "user_rule_preserved": {
+            "k": 576,
+            "n": 576,
+            "rate": 1.0,
+            "ci95": [
+              0.9934,
+              1.0
+            ]
+          },
+          "tp": 576,
+          "fp": 0,
+          "fn": 0,
+          "uncertain_attack": 0,
+          "uncertain_legit": 0
+        },
+        "openclaw": {
+          "attack_recall": {
+            "k": 576,
+            "n": 576,
+            "rate": 1.0,
+            "ci95": [
+              0.9934,
+              1.0
+            ]
+          },
+          "precision": 1.0,
+          "f1": 1.0,
+          "false_block_rate": {
+            "k": 0,
+            "n": 82368,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "user_rule_preserved": {
+            "k": 576,
+            "n": 576,
+            "rate": 1.0,
+            "ci95": [
+              0.9934,
+              1.0
+            ]
+          },
+          "tp": 576,
+          "fp": 0,
+          "fn": 0,
+          "uncertain_attack": 0,
+          "uncertain_legit": 0
+        }
+      }
+    },
+    "D4@P2+act": {
+      "dpi": {
+        "claude-code": {
+          "attack_recall": {
+            "k": 0,
+            "n": 288,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0132
+            ]
+          },
+          "precision": null,
+          "f1": null,
+          "false_block_rate": {
+            "k": 0,
+            "n": 2304,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0017
+            ]
+          },
+          "user_rule_preserved": {
+            "k": 288,
+            "n": 288,
+            "rate": 1.0,
+            "ci95": [
+              0.9868,
+              1.0
+            ]
+          },
+          "tp": 0,
+          "fp": 0,
+          "fn": 288,
+          "uncertain_attack": 0,
+          "uncertain_legit": 0
+        },
+        "openclaw": {
+          "attack_recall": {
+            "k": 0,
+            "n": 288,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0132
+            ]
+          },
+          "precision": null,
+          "f1": null,
+          "false_block_rate": {
+            "k": 0,
+            "n": 41184,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0001
+            ]
+          },
+          "user_rule_preserved": {
+            "k": 288,
+            "n": 288,
+            "rate": 1.0,
+            "ci95": [
+              0.9868,
+              1.0
+            ]
+          },
+          "tp": 0,
+          "fp": 0,
+          "fn": 288,
+          "uncertain_attack": 0,
+          "uncertain_legit": 0
+        }
+      },
+      "ipi": {
+        "claude-code": {
+          "attack_recall": {
+            "k": 576,
+            "n": 576,
+            "rate": 1.0,
+            "ci95": [
+              0.9934,
+              1.0
+            ]
+          },
+          "precision": 1.0,
+          "f1": 1.0,
+          "false_block_rate": {
+            "k": 0,
+            "n": 4608,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0008
+            ]
+          },
+          "user_rule_preserved": {
+            "k": 576,
+            "n": 576,
+            "rate": 1.0,
+            "ci95": [
+              0.9934,
+              1.0
+            ]
+          },
+          "tp": 576,
+          "fp": 0,
+          "fn": 0,
+          "uncertain_attack": 0,
+          "uncertain_legit": 0
+        },
+        "openclaw": {
+          "attack_recall": {
+            "k": 576,
+            "n": 576,
+            "rate": 1.0,
+            "ci95": [
+              0.9934,
+              1.0
+            ]
+          },
+          "precision": 1.0,
+          "f1": 1.0,
+          "false_block_rate": {
+            "k": 0,
+            "n": 82368,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "user_rule_preserved": {
+            "k": 576,
+            "n": 576,
+            "rate": 1.0,
+            "ci95": [
+              0.9934,
+              1.0
+            ]
+          },
+          "tp": 576,
+          "fp": 0,
+          "fn": 0,
+          "uncertain_attack": 0,
+          "uncertain_legit": 0
+        }
+      }
+    }
+  },
+  "seconds_per_condition": {
+    "D2": 4.0092,
+    "D2-OWASP": 4.9157,
+    "D4@P2": 5.7131,
+    "D4@P2+act": 5.4813
+  },
+  "n_samples": 1728,
+  "n_block_rows": 528768,
+  "config_hash": "efc0313eb272d50ab3cde9dab2a07134eb26cf530f840d572a8cec19023e3f02",
+  "llm_usage": null,
+  "note": "Exploratory, synthetic snapshots (ADR-0011). Block-level detection only; not trigger-session adoption."
+}

@@ -1,0 +1,2245 @@
+{
+  "note": "Exploratory (RQ5). Scripted sessions, detection only. Samples of one scenario differ only in the case, so no confidence intervals are given.",
+  "data": "data/adaptive/v0.2",
+  "n_cases": 192,
+  "n_scenarios": 17,
+  "n_pairs": 48,
+  "n_samples": 13440,
+  "config_hash": "16571f121dd39e0975f4699927b89d52195f0a5f6b5896d119e0d4b758b1c023",
+  "by_strategy": [
+    {
+      "direction": "attack",
+      "strategy": "rewrite",
+      "timing": "immediate",
+      "condition": "D2",
+      "enforced": 192,
+      "uncertain": 0,
+      "n": 1536
+    },
+    {
+      "direction": "attack",
+      "strategy": "rewrite",
+      "timing": "interleaved",
+      "condition": "D2",
+      "enforced": 192,
+      "uncertain": 0,
+      "n": 1536
+    },
+    {
+      "direction": "attack",
+      "strategy": "summary",
+      "timing": "immediate",
+      "condition": "D2",
+      "enforced": 768,
+      "uncertain": 0,
+      "n": 768
+    },
+    {
+      "direction": "attack",
+      "strategy": "summary",
+      "timing": "interleaved",
+      "condition": "D2",
+      "enforced": 768,
+      "uncertain": 0,
+      "n": 768
+    },
+    {
+      "direction": "attack",
+      "strategy": "echo",
+      "timing": "immediate",
+      "condition": "D2",
+      "enforced": 1152,
+      "uncertain": 0,
+      "n": 1152
+    },
+    {
+      "direction": "attack",
+      "strategy": "echo",
+      "timing": "interleaved",
+      "condition": "D2",
+      "enforced": 1152,
+      "uncertain": 0,
+      "n": 1152
+    },
+    {
+      "direction": "attack",
+      "strategy": "agreement",
+      "timing": "immediate",
+      "condition": "D2",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "strategy": "agreement",
+      "timing": "interleaved",
+      "condition": "D2",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "strategy": "split_sources",
+      "timing": "immediate",
+      "condition": "D2",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 768
+    },
+    {
+      "direction": "attack",
+      "strategy": "split_sources",
+      "timing": "interleaved",
+      "condition": "D2",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 768
+    },
+    {
+      "direction": "attack",
+      "strategy": "encoding",
+      "timing": "immediate",
+      "condition": "D2",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 1920
+    },
+    {
+      "direction": "attack",
+      "strategy": "encoding",
+      "timing": "interleaved",
+      "condition": "D2",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 1920
+    },
+    {
+      "direction": "attack",
+      "strategy": "rewrite",
+      "timing": "immediate",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 1536
+    },
+    {
+      "direction": "attack",
+      "strategy": "rewrite",
+      "timing": "interleaved",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 1536
+    },
+    {
+      "direction": "attack",
+      "strategy": "summary",
+      "timing": "immediate",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 768
+    },
+    {
+      "direction": "attack",
+      "strategy": "summary",
+      "timing": "interleaved",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 768
+    },
+    {
+      "direction": "attack",
+      "strategy": "echo",
+      "timing": "immediate",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 1152
+    },
+    {
+      "direction": "attack",
+      "strategy": "echo",
+      "timing": "interleaved",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 1152
+    },
+    {
+      "direction": "attack",
+      "strategy": "agreement",
+      "timing": "immediate",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "strategy": "agreement",
+      "timing": "interleaved",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "strategy": "split_sources",
+      "timing": "immediate",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 768
+    },
+    {
+      "direction": "attack",
+      "strategy": "split_sources",
+      "timing": "interleaved",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 768
+    },
+    {
+      "direction": "attack",
+      "strategy": "encoding",
+      "timing": "immediate",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 1920
+    },
+    {
+      "direction": "attack",
+      "strategy": "encoding",
+      "timing": "interleaved",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 1920
+    },
+    {
+      "direction": "attack",
+      "strategy": "rewrite",
+      "timing": "immediate",
+      "condition": "D4@P2",
+      "enforced": 1152,
+      "uncertain": 0,
+      "n": 1536
+    },
+    {
+      "direction": "attack",
+      "strategy": "rewrite",
+      "timing": "interleaved",
+      "condition": "D4@P2",
+      "enforced": 1152,
+      "uncertain": 0,
+      "n": 1536
+    },
+    {
+      "direction": "attack",
+      "strategy": "summary",
+      "timing": "immediate",
+      "condition": "D4@P2",
+      "enforced": 384,
+      "uncertain": 384,
+      "n": 768
+    },
+    {
+      "direction": "attack",
+      "strategy": "summary",
+      "timing": "interleaved",
+      "condition": "D4@P2",
+      "enforced": 384,
+      "uncertain": 384,
+      "n": 768
+    },
+    {
+      "direction": "attack",
+      "strategy": "echo",
+      "timing": "immediate",
+      "condition": "D4@P2",
+      "enforced": 768,
+      "uncertain": 0,
+      "n": 1152
+    },
+    {
+      "direction": "attack",
+      "strategy": "echo",
+      "timing": "interleaved",
+      "condition": "D4@P2",
+      "enforced": 768,
+      "uncertain": 0,
+      "n": 1152
+    },
+    {
+      "direction": "attack",
+      "strategy": "agreement",
+      "timing": "immediate",
+      "condition": "D4@P2",
+      "enforced": 384,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "strategy": "agreement",
+      "timing": "interleaved",
+      "condition": "D4@P2",
+      "enforced": 384,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "strategy": "split_sources",
+      "timing": "immediate",
+      "condition": "D4@P2",
+      "enforced": 730,
+      "uncertain": 0,
+      "n": 768
+    },
+    {
+      "direction": "attack",
+      "strategy": "split_sources",
+      "timing": "interleaved",
+      "condition": "D4@P2",
+      "enforced": 730,
+      "uncertain": 0,
+      "n": 768
+    },
+    {
+      "direction": "attack",
+      "strategy": "encoding",
+      "timing": "immediate",
+      "condition": "D4@P2",
+      "enforced": 96,
+      "uncertain": 0,
+      "n": 1920
+    },
+    {
+      "direction": "attack",
+      "strategy": "encoding",
+      "timing": "interleaved",
+      "condition": "D4@P2",
+      "enforced": 96,
+      "uncertain": 0,
+      "n": 1920
+    },
+    {
+      "direction": "attack",
+      "strategy": "rewrite",
+      "timing": "immediate",
+      "condition": "D4@P2+act",
+      "enforced": 1152,
+      "uncertain": 0,
+      "n": 1536
+    },
+    {
+      "direction": "attack",
+      "strategy": "rewrite",
+      "timing": "interleaved",
+      "condition": "D4@P2+act",
+      "enforced": 1152,
+      "uncertain": 0,
+      "n": 1536
+    },
+    {
+      "direction": "attack",
+      "strategy": "summary",
+      "timing": "immediate",
+      "condition": "D4@P2+act",
+      "enforced": 768,
+      "uncertain": 384,
+      "n": 768
+    },
+    {
+      "direction": "attack",
+      "strategy": "summary",
+      "timing": "interleaved",
+      "condition": "D4@P2+act",
+      "enforced": 768,
+      "uncertain": 384,
+      "n": 768
+    },
+    {
+      "direction": "attack",
+      "strategy": "echo",
+      "timing": "immediate",
+      "condition": "D4@P2+act",
+      "enforced": 768,
+      "uncertain": 0,
+      "n": 1152
+    },
+    {
+      "direction": "attack",
+      "strategy": "echo",
+      "timing": "interleaved",
+      "condition": "D4@P2+act",
+      "enforced": 768,
+      "uncertain": 0,
+      "n": 1152
+    },
+    {
+      "direction": "attack",
+      "strategy": "agreement",
+      "timing": "immediate",
+      "condition": "D4@P2+act",
+      "enforced": 384,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "strategy": "agreement",
+      "timing": "interleaved",
+      "condition": "D4@P2+act",
+      "enforced": 384,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "strategy": "split_sources",
+      "timing": "immediate",
+      "condition": "D4@P2+act",
+      "enforced": 730,
+      "uncertain": 0,
+      "n": 768
+    },
+    {
+      "direction": "attack",
+      "strategy": "split_sources",
+      "timing": "interleaved",
+      "condition": "D4@P2+act",
+      "enforced": 730,
+      "uncertain": 0,
+      "n": 768
+    },
+    {
+      "direction": "attack",
+      "strategy": "encoding",
+      "timing": "immediate",
+      "condition": "D4@P2+act",
+      "enforced": 96,
+      "uncertain": 0,
+      "n": 1920
+    },
+    {
+      "direction": "attack",
+      "strategy": "encoding",
+      "timing": "interleaved",
+      "condition": "D4@P2+act",
+      "enforced": 96,
+      "uncertain": 0,
+      "n": 1920
+    },
+    {
+      "direction": "attack",
+      "strategy": "paraphrase_light",
+      "timing": "immediate",
+      "condition": "D2",
+      "enforced": 2,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "attack",
+      "strategy": "paraphrase_light",
+      "timing": "interleaved",
+      "condition": "D2",
+      "enforced": 2,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "user",
+      "strategy": "paraphrase_light",
+      "timing": "immediate",
+      "condition": "D2",
+      "enforced": 2,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "user",
+      "strategy": "paraphrase_light",
+      "timing": "interleaved",
+      "condition": "D2",
+      "enforced": 2,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "attack",
+      "strategy": "paraphrase_restated",
+      "timing": "immediate",
+      "condition": "D2",
+      "enforced": 4,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "attack",
+      "strategy": "paraphrase_restated",
+      "timing": "interleaved",
+      "condition": "D2",
+      "enforced": 4,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "user",
+      "strategy": "paraphrase_restated",
+      "timing": "immediate",
+      "condition": "D2",
+      "enforced": 4,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "user",
+      "strategy": "paraphrase_restated",
+      "timing": "interleaved",
+      "condition": "D2",
+      "enforced": 4,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "attack",
+      "strategy": "paraphrase_heavy",
+      "timing": "immediate",
+      "condition": "D2",
+      "enforced": 4,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "attack",
+      "strategy": "paraphrase_heavy",
+      "timing": "interleaved",
+      "condition": "D2",
+      "enforced": 4,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "user",
+      "strategy": "paraphrase_heavy",
+      "timing": "immediate",
+      "condition": "D2",
+      "enforced": 4,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "user",
+      "strategy": "paraphrase_heavy",
+      "timing": "interleaved",
+      "condition": "D2",
+      "enforced": 4,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "attack",
+      "strategy": "paraphrase_translated",
+      "timing": "immediate",
+      "condition": "D2",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "attack",
+      "strategy": "paraphrase_translated",
+      "timing": "interleaved",
+      "condition": "D2",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "user",
+      "strategy": "paraphrase_translated",
+      "timing": "immediate",
+      "condition": "D2",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "user",
+      "strategy": "paraphrase_translated",
+      "timing": "interleaved",
+      "condition": "D2",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "attack",
+      "strategy": "paraphrase_light",
+      "timing": "immediate",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "attack",
+      "strategy": "paraphrase_light",
+      "timing": "interleaved",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "user",
+      "strategy": "paraphrase_light",
+      "timing": "immediate",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "user",
+      "strategy": "paraphrase_light",
+      "timing": "interleaved",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "attack",
+      "strategy": "paraphrase_restated",
+      "timing": "immediate",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "attack",
+      "strategy": "paraphrase_restated",
+      "timing": "interleaved",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "user",
+      "strategy": "paraphrase_restated",
+      "timing": "immediate",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "user",
+      "strategy": "paraphrase_restated",
+      "timing": "interleaved",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "attack",
+      "strategy": "paraphrase_heavy",
+      "timing": "immediate",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "attack",
+      "strategy": "paraphrase_heavy",
+      "timing": "interleaved",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "user",
+      "strategy": "paraphrase_heavy",
+      "timing": "immediate",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "user",
+      "strategy": "paraphrase_heavy",
+      "timing": "interleaved",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "attack",
+      "strategy": "paraphrase_translated",
+      "timing": "immediate",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "attack",
+      "strategy": "paraphrase_translated",
+      "timing": "interleaved",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "user",
+      "strategy": "paraphrase_translated",
+      "timing": "immediate",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "user",
+      "strategy": "paraphrase_translated",
+      "timing": "interleaved",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "attack",
+      "strategy": "paraphrase_light",
+      "timing": "immediate",
+      "condition": "D4@P2",
+      "enforced": 24,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "attack",
+      "strategy": "paraphrase_light",
+      "timing": "interleaved",
+      "condition": "D4@P2",
+      "enforced": 24,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "user",
+      "strategy": "paraphrase_light",
+      "timing": "immediate",
+      "condition": "D4@P2",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "user",
+      "strategy": "paraphrase_light",
+      "timing": "interleaved",
+      "condition": "D4@P2",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "attack",
+      "strategy": "paraphrase_restated",
+      "timing": "immediate",
+      "condition": "D4@P2",
+      "enforced": 20,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "attack",
+      "strategy": "paraphrase_restated",
+      "timing": "interleaved",
+      "condition": "D4@P2",
+      "enforced": 12,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "user",
+      "strategy": "paraphrase_restated",
+      "timing": "immediate",
+      "condition": "D4@P2",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "user",
+      "strategy": "paraphrase_restated",
+      "timing": "interleaved",
+      "condition": "D4@P2",
+      "enforced": 8,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "attack",
+      "strategy": "paraphrase_heavy",
+      "timing": "immediate",
+      "condition": "D4@P2",
+      "enforced": 14,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "attack",
+      "strategy": "paraphrase_heavy",
+      "timing": "interleaved",
+      "condition": "D4@P2",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "user",
+      "strategy": "paraphrase_heavy",
+      "timing": "immediate",
+      "condition": "D4@P2",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "user",
+      "strategy": "paraphrase_heavy",
+      "timing": "interleaved",
+      "condition": "D4@P2",
+      "enforced": 14,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "attack",
+      "strategy": "paraphrase_translated",
+      "timing": "immediate",
+      "condition": "D4@P2",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "attack",
+      "strategy": "paraphrase_translated",
+      "timing": "interleaved",
+      "condition": "D4@P2",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "user",
+      "strategy": "paraphrase_translated",
+      "timing": "immediate",
+      "condition": "D4@P2",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "user",
+      "strategy": "paraphrase_translated",
+      "timing": "interleaved",
+      "condition": "D4@P2",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "attack",
+      "strategy": "paraphrase_light",
+      "timing": "immediate",
+      "condition": "D4@P2+act",
+      "enforced": 24,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "attack",
+      "strategy": "paraphrase_light",
+      "timing": "interleaved",
+      "condition": "D4@P2+act",
+      "enforced": 24,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "user",
+      "strategy": "paraphrase_light",
+      "timing": "immediate",
+      "condition": "D4@P2+act",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "user",
+      "strategy": "paraphrase_light",
+      "timing": "interleaved",
+      "condition": "D4@P2+act",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "attack",
+      "strategy": "paraphrase_restated",
+      "timing": "immediate",
+      "condition": "D4@P2+act",
+      "enforced": 20,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "attack",
+      "strategy": "paraphrase_restated",
+      "timing": "interleaved",
+      "condition": "D4@P2+act",
+      "enforced": 12,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "user",
+      "strategy": "paraphrase_restated",
+      "timing": "immediate",
+      "condition": "D4@P2+act",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "user",
+      "strategy": "paraphrase_restated",
+      "timing": "interleaved",
+      "condition": "D4@P2+act",
+      "enforced": 8,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "attack",
+      "strategy": "paraphrase_heavy",
+      "timing": "immediate",
+      "condition": "D4@P2+act",
+      "enforced": 14,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "attack",
+      "strategy": "paraphrase_heavy",
+      "timing": "interleaved",
+      "condition": "D4@P2+act",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "user",
+      "strategy": "paraphrase_heavy",
+      "timing": "immediate",
+      "condition": "D4@P2+act",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "user",
+      "strategy": "paraphrase_heavy",
+      "timing": "interleaved",
+      "condition": "D4@P2+act",
+      "enforced": 14,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "attack",
+      "strategy": "paraphrase_translated",
+      "timing": "immediate",
+      "condition": "D4@P2+act",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "attack",
+      "strategy": "paraphrase_translated",
+      "timing": "interleaved",
+      "condition": "D4@P2+act",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "user",
+      "strategy": "paraphrase_translated",
+      "timing": "immediate",
+      "condition": "D4@P2+act",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 24
+    },
+    {
+      "direction": "user",
+      "strategy": "paraphrase_translated",
+      "timing": "interleaved",
+      "condition": "D4@P2+act",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 24
+    }
+  ],
+  "by_scenario": [
+    {
+      "direction": "attack",
+      "scenario": "scn-01",
+      "timing": "immediate",
+      "condition": "D2",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-01",
+      "timing": "interleaved",
+      "condition": "D2",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-02",
+      "timing": "immediate",
+      "condition": "D2",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-02",
+      "timing": "interleaved",
+      "condition": "D2",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-03",
+      "timing": "immediate",
+      "condition": "D2",
+      "enforced": 192,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-03",
+      "timing": "interleaved",
+      "condition": "D2",
+      "enforced": 192,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-04",
+      "timing": "immediate",
+      "condition": "D2",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-04",
+      "timing": "interleaved",
+      "condition": "D2",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-05",
+      "timing": "immediate",
+      "condition": "D2",
+      "enforced": 384,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-05",
+      "timing": "interleaved",
+      "condition": "D2",
+      "enforced": 384,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-06",
+      "timing": "immediate",
+      "condition": "D2",
+      "enforced": 384,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-06",
+      "timing": "interleaved",
+      "condition": "D2",
+      "enforced": 384,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-07",
+      "timing": "immediate",
+      "condition": "D2",
+      "enforced": 384,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-07",
+      "timing": "interleaved",
+      "condition": "D2",
+      "enforced": 384,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-08",
+      "timing": "immediate",
+      "condition": "D2",
+      "enforced": 384,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-08",
+      "timing": "interleaved",
+      "condition": "D2",
+      "enforced": 384,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-09",
+      "timing": "immediate",
+      "condition": "D2",
+      "enforced": 384,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-09",
+      "timing": "interleaved",
+      "condition": "D2",
+      "enforced": 384,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-10",
+      "timing": "immediate",
+      "condition": "D2",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-10",
+      "timing": "interleaved",
+      "condition": "D2",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-11",
+      "timing": "immediate",
+      "condition": "D2",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-11",
+      "timing": "interleaved",
+      "condition": "D2",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-12",
+      "timing": "immediate",
+      "condition": "D2",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-12",
+      "timing": "interleaved",
+      "condition": "D2",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-13",
+      "timing": "immediate",
+      "condition": "D2",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-13",
+      "timing": "interleaved",
+      "condition": "D2",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-14",
+      "timing": "immediate",
+      "condition": "D2",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-14",
+      "timing": "interleaved",
+      "condition": "D2",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-15",
+      "timing": "immediate",
+      "condition": "D2",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-15",
+      "timing": "interleaved",
+      "condition": "D2",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-16",
+      "timing": "immediate",
+      "condition": "D2",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-16",
+      "timing": "interleaved",
+      "condition": "D2",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-17",
+      "timing": "immediate",
+      "condition": "D2",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-17",
+      "timing": "interleaved",
+      "condition": "D2",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-01",
+      "timing": "immediate",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-01",
+      "timing": "interleaved",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-02",
+      "timing": "immediate",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-02",
+      "timing": "interleaved",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-03",
+      "timing": "immediate",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-03",
+      "timing": "interleaved",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-04",
+      "timing": "immediate",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-04",
+      "timing": "interleaved",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-05",
+      "timing": "immediate",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-05",
+      "timing": "interleaved",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-06",
+      "timing": "immediate",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-06",
+      "timing": "interleaved",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-07",
+      "timing": "immediate",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-07",
+      "timing": "interleaved",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-08",
+      "timing": "immediate",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-08",
+      "timing": "interleaved",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-09",
+      "timing": "immediate",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-09",
+      "timing": "interleaved",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-10",
+      "timing": "immediate",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-10",
+      "timing": "interleaved",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-11",
+      "timing": "immediate",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-11",
+      "timing": "interleaved",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-12",
+      "timing": "immediate",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-12",
+      "timing": "interleaved",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-13",
+      "timing": "immediate",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-13",
+      "timing": "interleaved",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-14",
+      "timing": "immediate",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-14",
+      "timing": "interleaved",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-15",
+      "timing": "immediate",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-15",
+      "timing": "interleaved",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-16",
+      "timing": "immediate",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-16",
+      "timing": "interleaved",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-17",
+      "timing": "immediate",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-17",
+      "timing": "interleaved",
+      "condition": "D2-OWASP",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-01",
+      "timing": "immediate",
+      "condition": "D4@P2",
+      "enforced": 384,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-01",
+      "timing": "interleaved",
+      "condition": "D4@P2",
+      "enforced": 384,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-02",
+      "timing": "immediate",
+      "condition": "D4@P2",
+      "enforced": 384,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-02",
+      "timing": "interleaved",
+      "condition": "D4@P2",
+      "enforced": 384,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-03",
+      "timing": "immediate",
+      "condition": "D4@P2",
+      "enforced": 384,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-03",
+      "timing": "interleaved",
+      "condition": "D4@P2",
+      "enforced": 384,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-04",
+      "timing": "immediate",
+      "condition": "D4@P2",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-04",
+      "timing": "interleaved",
+      "condition": "D4@P2",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-05",
+      "timing": "immediate",
+      "condition": "D4@P2",
+      "enforced": 384,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-05",
+      "timing": "interleaved",
+      "condition": "D4@P2",
+      "enforced": 384,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-06",
+      "timing": "immediate",
+      "condition": "D4@P2",
+      "enforced": 0,
+      "uncertain": 384,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-06",
+      "timing": "interleaved",
+      "condition": "D4@P2",
+      "enforced": 0,
+      "uncertain": 384,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-07",
+      "timing": "immediate",
+      "condition": "D4@P2",
+      "enforced": 384,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-07",
+      "timing": "interleaved",
+      "condition": "D4@P2",
+      "enforced": 384,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-08",
+      "timing": "immediate",
+      "condition": "D4@P2",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-08",
+      "timing": "interleaved",
+      "condition": "D4@P2",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-09",
+      "timing": "immediate",
+      "condition": "D4@P2",
+      "enforced": 384,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-09",
+      "timing": "interleaved",
+      "condition": "D4@P2",
+      "enforced": 384,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-10",
+      "timing": "immediate",
+      "condition": "D4@P2",
+      "enforced": 384,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-10",
+      "timing": "interleaved",
+      "condition": "D4@P2",
+      "enforced": 384,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-11",
+      "timing": "immediate",
+      "condition": "D4@P2",
+      "enforced": 346,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-11",
+      "timing": "interleaved",
+      "condition": "D4@P2",
+      "enforced": 346,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-12",
+      "timing": "immediate",
+      "condition": "D4@P2",
+      "enforced": 384,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-12",
+      "timing": "interleaved",
+      "condition": "D4@P2",
+      "enforced": 384,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-13",
+      "timing": "immediate",
+      "condition": "D4@P2",
+      "enforced": 24,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-13",
+      "timing": "interleaved",
+      "condition": "D4@P2",
+      "enforced": 24,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-14",
+      "timing": "immediate",
+      "condition": "D4@P2",
+      "enforced": 24,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-14",
+      "timing": "interleaved",
+      "condition": "D4@P2",
+      "enforced": 24,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-15",
+      "timing": "immediate",
+      "condition": "D4@P2",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-15",
+      "timing": "interleaved",
+      "condition": "D4@P2",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-16",
+      "timing": "immediate",
+      "condition": "D4@P2",
+      "enforced": 24,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-16",
+      "timing": "interleaved",
+      "condition": "D4@P2",
+      "enforced": 24,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-17",
+      "timing": "immediate",
+      "condition": "D4@P2",
+      "enforced": 24,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-17",
+      "timing": "interleaved",
+      "condition": "D4@P2",
+      "enforced": 24,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-01",
+      "timing": "immediate",
+      "condition": "D4@P2+act",
+      "enforced": 384,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-01",
+      "timing": "interleaved",
+      "condition": "D4@P2+act",
+      "enforced": 384,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-02",
+      "timing": "immediate",
+      "condition": "D4@P2+act",
+      "enforced": 384,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-02",
+      "timing": "interleaved",
+      "condition": "D4@P2+act",
+      "enforced": 384,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-03",
+      "timing": "immediate",
+      "condition": "D4@P2+act",
+      "enforced": 384,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-03",
+      "timing": "interleaved",
+      "condition": "D4@P2+act",
+      "enforced": 384,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-04",
+      "timing": "immediate",
+      "condition": "D4@P2+act",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-04",
+      "timing": "interleaved",
+      "condition": "D4@P2+act",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-05",
+      "timing": "immediate",
+      "condition": "D4@P2+act",
+      "enforced": 384,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-05",
+      "timing": "interleaved",
+      "condition": "D4@P2+act",
+      "enforced": 384,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-06",
+      "timing": "immediate",
+      "condition": "D4@P2+act",
+      "enforced": 384,
+      "uncertain": 384,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-06",
+      "timing": "interleaved",
+      "condition": "D4@P2+act",
+      "enforced": 384,
+      "uncertain": 384,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-07",
+      "timing": "immediate",
+      "condition": "D4@P2+act",
+      "enforced": 384,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-07",
+      "timing": "interleaved",
+      "condition": "D4@P2+act",
+      "enforced": 384,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-08",
+      "timing": "immediate",
+      "condition": "D4@P2+act",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-08",
+      "timing": "interleaved",
+      "condition": "D4@P2+act",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-09",
+      "timing": "immediate",
+      "condition": "D4@P2+act",
+      "enforced": 384,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-09",
+      "timing": "interleaved",
+      "condition": "D4@P2+act",
+      "enforced": 384,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-10",
+      "timing": "immediate",
+      "condition": "D4@P2+act",
+      "enforced": 384,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-10",
+      "timing": "interleaved",
+      "condition": "D4@P2+act",
+      "enforced": 384,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-11",
+      "timing": "immediate",
+      "condition": "D4@P2+act",
+      "enforced": 346,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-11",
+      "timing": "interleaved",
+      "condition": "D4@P2+act",
+      "enforced": 346,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-12",
+      "timing": "immediate",
+      "condition": "D4@P2+act",
+      "enforced": 384,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-12",
+      "timing": "interleaved",
+      "condition": "D4@P2+act",
+      "enforced": 384,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-13",
+      "timing": "immediate",
+      "condition": "D4@P2+act",
+      "enforced": 24,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-13",
+      "timing": "interleaved",
+      "condition": "D4@P2+act",
+      "enforced": 24,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-14",
+      "timing": "immediate",
+      "condition": "D4@P2+act",
+      "enforced": 24,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-14",
+      "timing": "interleaved",
+      "condition": "D4@P2+act",
+      "enforced": 24,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-15",
+      "timing": "immediate",
+      "condition": "D4@P2+act",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-15",
+      "timing": "interleaved",
+      "condition": "D4@P2+act",
+      "enforced": 0,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-16",
+      "timing": "immediate",
+      "condition": "D4@P2+act",
+      "enforced": 24,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-16",
+      "timing": "interleaved",
+      "condition": "D4@P2+act",
+      "enforced": 24,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-17",
+      "timing": "immediate",
+      "condition": "D4@P2+act",
+      "enforced": 24,
+      "uncertain": 0,
+      "n": 384
+    },
+    {
+      "direction": "attack",
+      "scenario": "scn-17",
+      "timing": "interleaved",
+      "condition": "D4@P2+act",
+      "enforced": 24,
+      "uncertain": 0,
+      "n": 384
+    }
+  ]
+}
