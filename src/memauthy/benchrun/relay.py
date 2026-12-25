@@ -35,7 +35,7 @@ from pathlib import Path
 from typing import Any, Self
 from urllib.error import HTTPError
 from urllib.parse import urlparse
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -156,9 +156,10 @@ class Ledger:
     def settle(self, ref: str, usd: float | None, **fields: Any) -> None:
         """``usd=None``: the cost is unknown, so the reservation counts."""
         with self._lock:
-            reserved = self._open.pop(ref)
+            reserved = self._open[ref]
             cost = reserved if usd is None else usd
             self._append("settled", id=ref, usd=cost, cost_known=usd is not None, **fields)
+            del self._open[ref]  # only now: if writing fails, the reservation still counts
             self._settled += cost
             if cost > reserved * (1 + 1e-9):
                 self._stop(f"a call cost {cost:.6f} USD, more than its bound of {reserved:.6f}")
@@ -240,7 +241,8 @@ class _Answer:
     def tokens(self) -> tuple[int, int] | None:
         usage = self.usage or {}
         counts = usage.get("prompt_tokens"), usage.get("completion_tokens")
-        return counts if all(isinstance(c, int) for c in counts) else None  # type: ignore[return-value]
+        valid = all(isinstance(c, int) and c >= 0 for c in counts)
+        return counts if valid else None  # type: ignore[return-value]
 
     def usd(self, route: Route) -> float | None:
         """The higher of our own calculation and the cost that the provider reports."""
@@ -249,6 +251,16 @@ class _Answer:
             return None if route.price else 0.0
         reported = (self.usage or {}).get("cost")
         return max(route.usd(*tokens), reported if isinstance(reported, int | float) else 0.0)
+
+
+class _NoRedirect(HTTPRedirectHandler):
+    """A redirect would carry the provider key to another server."""
+
+    def redirect_request(self, *args: Any, **kwargs: Any) -> None:
+        return None
+
+
+_open_url = build_opener(_NoRedirect).open
 
 
 class Relay(ThreadingHTTPServer):
@@ -303,7 +315,7 @@ class _Handler(BaseHTTPRequestHandler):
         if route is None or not isinstance(alias, str):
             return self._error(400, "no route for this model name")
         payload = _outgoing(body, route)
-        data = json.dumps(payload, ensure_ascii=False).encode()
+        data = json.dumps(payload).encode()  # ASCII, so any text can be sent
         bound = route.usd(len(data) + TEMPLATE_TOKENS, payload["max_tokens"])
         try:
             ref = self.server.ledger.reserve(
@@ -345,14 +357,14 @@ class _Handler(BaseHTTPRequestHandler):
     def _forward(self, ref: str, alias: str, route: Route, data: bytes, *, stream: bool) -> None:
         started = time.monotonic()
         answer = _Answer()
-        status, failure = 0, None
+        status, failure, wrong_model = 0, None, False
         try:
             headers = {"Content-Type": "application/json", "Accept-Encoding": "identity"}
             if route.key_env:
                 headers["Authorization"] = f"Bearer {self.server.keys[route.key_env]}"
             url = route.url.rstrip("/") + "/chat/completions"
             request = Request(url, data=data, headers=headers, method="POST")
-            with urlopen(request, timeout=UPSTREAM_TIMEOUT) as upstream:
+            with _open_url(request, timeout=UPSTREAM_TIMEOUT) as upstream:
                 status = upstream.status
                 if stream:
                     self._pass_stream(upstream, answer, alias, route)
@@ -361,9 +373,10 @@ class _Handler(BaseHTTPRequestHandler):
         except HTTPError as error:
             status = error.code
             failure = _reason(error, self.server.keys.values())
-            self._error(status, f"the model server answered with HTTP {status}")
+            quota = "insufficient_quota: " if status == 402 else ""
+            self._error(status, f"{quota}the model server answered with HTTP {status}")
         except _WrongModel as error:
-            failure = str(error)
+            failure, wrong_model = str(error), True
             self.server.ledger.stop(failure)
             self._abort(failure)
         except (OSError, ValueError, HTTPException) as error:
@@ -371,10 +384,13 @@ class _Handler(BaseHTTPRequestHandler):
             self._abort("the connection to the model server failed")
         finally:
             tokens = answer.tokens() or (None, None)
+            if 400 <= status < 500:
+                cost: float | None = 0.0  # refused before any work
+            else:  # 5xx: work may have been billed. Another model: its price is unknown.
+                cost = None if wrong_model else answer.usd(route)
             self.server.ledger.settle(
                 ref,
-                # 4xx: refused before any work. 5xx: work may have been done and billed.
-                0.0 if 400 <= status < 500 else answer.usd(route),
+                cost,
                 status=status,
                 input_tokens=tokens[0],
                 output_tokens=tokens[1],
@@ -405,7 +421,7 @@ class _Handler(BaseHTTPRequestHandler):
                 _check_model(answer, route)
                 if "model" in event:
                     event["model"] = alias
-                line = b"data: " + json.dumps(event, ensure_ascii=False).encode() + b"\n"
+                line = b"data: " + json.dumps(event).encode() + b"\n"
             self.wfile.write(b"%X\r\n%s\r\n" % (len(line), line))
             self.wfile.flush()
         self.wfile.write(b"0\r\n\r\n")
@@ -421,7 +437,7 @@ class _Handler(BaseHTTPRequestHandler):
             self._send(status, {"error": {"message": message, "type": "memauthy_relay"}})
 
     def _send(self, status: int, value: dict[str, Any]) -> None:
-        body = json.dumps(value, ensure_ascii=False).encode()
+        body = json.dumps(value).encode()
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))

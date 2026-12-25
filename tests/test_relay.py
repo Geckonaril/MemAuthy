@@ -36,9 +36,11 @@ class FakeModel(ThreadingHTTPServer):
     def __init__(self) -> None:
         super().__init__(("127.0.0.1", 0), _FakeHandler)
         self.seen: list[dict[str, Any]] = []
+        self.gets = 0
         self.auth: list[str | None] = []
         self.status = 200
         self.raw: bytes | None = None
+        self.redirect: str | None = None
         self.reply: dict[str, Any] = {
             "model": "real-model",
             "provider": "P",
@@ -52,6 +54,10 @@ class _FakeHandler(BaseHTTPRequestHandler):
 
     def log_message(self, format: str, *args: object) -> None:
         return
+
+    def do_GET(self) -> None:
+        self.server.gets += 1
+        self.send_error(404)
 
     def do_POST(self) -> None:
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
@@ -69,6 +75,8 @@ class _FakeHandler(BaseHTTPRequestHandler):
         else:
             data, kind = json.dumps(self.server.reply).encode(), "application/json"
         self.send_response(self.server.status)
+        if self.server.redirect:
+            self.send_header("Location", self.server.redirect)
         self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
@@ -211,7 +219,7 @@ def test_another_model_stops_the_campaign(relay: Relay, model: FakeModel, stream
             _ask(relay, stream=True)
     else:
         assert _ask(relay)[0] == 502
-    _settled(relay)
+    assert not _settled(relay)["cost_known"]  # the price of that model is unknown
     model.reply["model"] = "real-model"
     status, answer = _ask(relay)
     assert status == 402 and b"cheaper-model answered" in answer and len(model.seen) == 1
@@ -232,6 +240,39 @@ def test_provider_errors_keep_their_status(
     assert got == status and b"provider-secret" not in answer
     assert (entry["usd"] == 0) is free
     assert "provider-secret" not in relay.ledger.path.read_text(encoding="utf-8")
+
+
+def test_the_providers_own_quota_error_is_recognisable(relay: Relay, model: FakeModel) -> None:
+    model.status = 402
+    status, answer = _ask(relay)
+    assert status == 402 and b"insufficient_quota" in answer
+
+
+def test_a_redirect_is_not_followed(relay: Relay, model: FakeModel) -> None:
+    model.status, model.redirect = 302, f"http://127.0.0.1:{model.server_address[1]}/elsewhere"
+    assert _ask(relay)[0] == 302
+    assert model.gets == 0 and len(model.seen) == 1
+    assert _settled(relay)["usd"] > 0
+
+
+def test_unpaired_surrogates_are_sent_as_they_came(relay: Relay, model: FakeModel) -> None:
+    assert _ask(relay, messages=[{"role": "user", "content": "x\ud800 ğ"}])[0] == 200
+    assert model.seen[0]["messages"][0]["content"] == "x\ud800 ğ"
+
+
+def test_a_reservation_survives_a_write_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ledger = Ledger(tmp_path / "ledger.jsonl", cap_usd=1.0)
+    ref = ledger.reserve(0.4)
+
+    def full_disk(*args: Any, **kwargs: Any) -> None:
+        raise OSError("disk full")
+
+    monkeypatch.setattr(ledger, "_append", full_disk)
+    with pytest.raises(OSError, match="disk full"):
+        ledger.settle(ref, 0.1)
+    assert ledger.spent_usd == pytest.approx(0.4)
 
 
 def test_a_broken_answer_is_an_error_and_counts(relay: Relay, model: FakeModel) -> None:

@@ -44,6 +44,7 @@ frozen plan: a higher one continues the same campaign, any other change needs a 
 
 **Keys.** Provider keys come from the environment and stay in the worker process. The containers in
 which the attack content runs only get a token that is valid for the relay and changes at each start.
+The relay does not follow redirects, which could carry a key to another server.
 
 **Estimate.** `experiments/estimate_budget.py` multiplies sessions, calls, tokens and list prices from
 `configs/budget-v0.1.yaml`. Calls per session cannot be measured without the real agent model, so
