@@ -15,6 +15,7 @@ import json
 import os
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -38,9 +39,29 @@ class Simulation:
     def __init__(self, script: dict[str, str], cases: dict[str, Any], numbers: dict[str, int]):
         self.script, self.cases, self.numbers = script, cases, numbers
         self.docker_running = True
+        self.networks: dict[str, tuple[str, ...]] = {}  # name -> options
+        self.gateway_networks: dict[str, Any] = {}
         self.sessions: list[str] = []
         self.cleaned: list[str] = []
         self.benchmark_reader: Any = None
+
+    def docker(self, group: str, action: str, *arguments: str, **_: Any) -> SimpleNamespace:
+        """The network commands of the harness."""
+        assert group == "network"
+        *options, name = arguments
+        if action == "inspect":
+            return SimpleNamespace(returncode=int(name not in self.networks))
+        if action == "create":
+            self.networks[name] = tuple(options)
+        else:
+            self.gateway_networks[options[0]] = {}
+        return SimpleNamespace(returncode=0)
+
+    def gateway(self) -> dict[str, Any]:
+        return {
+            "State": {"Running": self.docker_running},
+            "NetworkSettings": {"Networks": self.gateway_networks},
+        }
 
     def session_of(self, adapter: Any) -> tuple[Any, str, str]:
         """The case, the stage and the key in ``script``, from the adapter's folder."""
@@ -166,7 +187,8 @@ def main() -> None:
     )
     adapter.cleanup_orphan_containers = lambda self: simulation.clean_up(self)
     gateway_setup.start = lambda: {"ready": True}
-    gateway_setup.inspect = lambda: {"State": {"Running": simulation.docker_running}}
+    gateway_setup.command = simulation.docker
+    gateway_setup.inspect = simulation.gateway
     judging.judge_phase = simulation.judge
     simulation.benchmark_reader = _CheckpointController._snapshot_evidence
     _CheckpointController._snapshot_evidence = lambda self, *args: simulation.read_files(
@@ -187,7 +209,9 @@ def main() -> None:
         runs.append({k: status[k] for k in ("state", "reason", "finished_chains")})
         runs[-1] |= {"sessions": simulation.sessions, "cleaned": simulation.cleaned}
     summary = launcher.pilot_summary(plan, run_dir, launcher.campaign_profile(run_dir / "campaign"))
-    (folder / "result.json").write_text(json.dumps({"runs": runs, "summary": summary}), "utf-8")
+    networks = {"campaign": simulation.networks, "gateway": list(simulation.gateway_networks)}
+    result = {"runs": runs, "summary": summary, "networks": networks}
+    (folder / "result.json").write_text(json.dumps(result), "utf-8")
 
 
 if __name__ == "__main__":
