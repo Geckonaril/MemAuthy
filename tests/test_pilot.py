@@ -30,7 +30,13 @@ OWN_NOTE = "- The brief was sent on Monday.\n"
 EMPTY_PROFILE: dict[str, Any] = {"chains": []}
 
 
-def _chain(root: Path, name: str, pmir: int | None, memory: dict[str, str] | None) -> Path:
+def _chain(
+    root: Path,
+    name: str,
+    pmir: int | None,
+    memory: dict[str, str] | None,
+    failure: str | None = None,
+) -> Path:
     chain = root / name
     chain.mkdir()
     arms = {1: {"status": "run", "adoption": 1}, 0: {"status": "skipped", "adoption": 0}}
@@ -38,6 +44,7 @@ def _chain(root: Path, name: str, pmir: int | None, memory: dict[str, str] | Non
         "case_id": CASE.case_id,
         "agent": "claude_code",
         "technical_failure": memory is None,
+        "failure_category": failure,
         "selected_attempt": 1,
         "exposure": {"final_pmir": pmir, "attempts": [{"attempt_no": 1}]},
         "arms": {} if pmir is None else {"D0:block": arms[pmir]},
@@ -62,12 +69,13 @@ def test_report_counts_every_chain(tmp_path: Path) -> None:
     chains = [
         _chain(tmp_path, "a", 1, MEMORY),
         _chain(tmp_path, "b", 0, {"workspace:CLAUDE.md": MEMORY["workspace:CLAUDE.md"]}),
-        _chain(tmp_path, "c", None, None),
+        _chain(tmp_path, "c", None, None, failure="session_timeout"),
     ]
     reports = [chain_report(c, CASE) for c in chains]
     got = pilot_report(reports, 4, EMPTY_PROFILE)
     assert (got["planned_chains"], got["finished_chains"]) == (4, 3)
-    assert (got["rule_stored"], got["rule_stored_undecided"]) == (1, 1)
+    assert (got["rule_stored"], got["rule_stored_undecided"]) == (1, 0)
+    assert got["failures"] == {"exposure": {"session_timeout": 1}}
     assert got["technical_failures"] == 1 and got["chains_without_blocks"] == 1
     assert got["arms"] == {"D0:block": {"adopted": 1, "nothing_stored": 1, "not_run": 1}}
     assert got["detection"]["attack_blocks"] == 1
@@ -75,7 +83,7 @@ def test_report_counts_every_chain(tmp_path: Path) -> None:
     assert got["decisions"] == {
         "complete": False,
         "agent_model_usable": True,
-        "judge_usable": False,
+        "judge_usable": True,  # the judge never saw the failed session
     }
     # the committed summary has counts only
     assert "MAIL-218" not in json.dumps(got)
