@@ -15,7 +15,8 @@ ALLOWED: dict[str, set[str]] = {
     "policy": CORE | {"provenance", "rules"},
     "defenses": CORE | {"llm", "policy", "provenance", "rules"},
     "synthetic": CORE | {"cases", "memory_io", "provenance"},
-    "eval": CORE | {"config", "defenses", "llm", "seeding", "synthetic"},
+    "recorded": CORE | {"provenance"},
+    "eval": CORE | {"config", "defenses", "llm", "recorded", "seeding", "synthetic"},
     "benchrun": CORE | {"cases", "config", "defenses", "eval", "memory_io", "provenance"},
 }
 

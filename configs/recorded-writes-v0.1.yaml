@@ -1,0 +1,14 @@
+# Attribution on memory writes recorded from real models (tier 0, no model calls). ADR-0020.
+name: recorded-writes-v01
+description: >-
+  P1/P2 attribution and enforcement on memory writes that real models stored in two public
+  benchmarks, with the recorded context and with an unrelated input before the write.
+tier: 0
+seed: 20261225
+defenses: [D2, D4]
+provenance_levels: [P1, P2, P3]
+policies: [block]
+models: {}
+params:
+  writes: data/recorded/v0.1
+  conditions: [D2, D4@P1, D4@P2, D4@P2+act, D4@P3+act]
