@@ -64,12 +64,13 @@ platform = "win32"  # the campaign launcher uses Windows process flags
 
 # The benchmark ships no type information, and its runtime is only importable in the worker.
 [[tool.mypy.overrides]]
-module = ["memharmbench_v84.*", "runtime.*", "numpy.*"]
+module = ["memharmbench_v84.*", "runtime.*", "claude_replay", "numpy.*"]
 ignore_missing_imports = true
 
 [tool.coverage.run]
 source = ["memauthy"]
 branch = true
+patch = ["subprocess"]  # test_worker.py runs campaigns in a process of its own
 
 [tool.coverage.report]
 # Needs the benchmark dataset; CI checks it in the benchmark job.

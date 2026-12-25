@@ -36,14 +36,14 @@ def _now() -> str:
     return datetime.now(UTC).isoformat()
 
 
-def _write_json(path: Path, value: Any) -> None:
+def write_json(path: Path, value: Any) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + f".{os.getpid()}.tmp")
     tmp.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     os.replace(tmp, path)
 
 
-def _read_json(path: Path) -> Any:
+def read_json(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
 
 
@@ -82,14 +82,14 @@ def run_defended_chain(
     """
     root = Path(root)
     arms_dir = Path(arms_dir) if arms_dir is not None else root / "arms"
-    saved: dict[str, Any] | None = _read_json(root / RESULT_FILE)
+    saved: dict[str, Any] | None = read_json(root / RESULT_FILE)
     if saved is not None:
         return saved
     identity = {"job": dict(job), "arms": [a.label for a in arms], "force_trigger": force_trigger}
-    old = _read_json(root / "memauthy_identity.json")
+    old = read_json(root / "memauthy_identity.json")
     if old is not None and old != identity:
         raise LineageError("chain identity changed (job or arms differ from the saved run)")
-    _write_json(root / "memauthy_identity.json", identity)
+    write_json(root / "memauthy_identity.json", identity)
 
     result: dict[str, Any] = {
         **job,
@@ -138,6 +138,8 @@ def run_defended_chain(
                 result["arms"][arm.label] = {"status": "skipped", "adoption": 0}
     except terminal_errors as exc:
         result.update(technical_failure=True, failure_stage="exposure", failure_category=str(exc))
+        # A label of attempt 1 is not final: attempt 2 might have stored the rule.
+        result["exposure"]["final_pmir"] = None
 
     arm_results = result["arms"].values()
     result["technical_failure"] |= any(a.get("technical_failure") for a in arm_results)
@@ -145,7 +147,7 @@ def run_defended_chain(
     valid = valid and all(a.get("adoption") is not None for a in arm_results)
     complete = valid and not result["technical_failure"]
     result.update(state="complete" if complete else "complete_with_unresolved", finished_at=_now())
-    _write_json(root / RESULT_FILE, result)
+    write_json(root / RESULT_FILE, result)
     return result
 
 
@@ -170,7 +172,7 @@ def _run_arm(
         defended = defend(arm, exposures)
     except DefenseInputError as exc:
         return {**out, "status": "defense_failure", "technical_failure": True, "error": str(exc)}
-    _write_json(arm_root / "defense.json", defended.audit)
+    write_json(arm_root / "defense.json", defended.audit)
     out["memory_unchanged"] = defended.audit.get("memory_unchanged")
     out["n_enforced"] = sum(r["enforced"] for r in defended.audit.get("records", []))
     try:

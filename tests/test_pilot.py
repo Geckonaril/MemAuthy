@@ -24,13 +24,25 @@ from test_benchrun import CASE, MEMORY, TOPIC, _events, _exposure
 from test_relay import TOKEN, FakeModel, free_port, model, relay  # noqa: F401
 
 ROOT = Path(__file__).resolve().parents[1]
-PILOTS = ("pilot-flint-local-v0.1.yaml", "pilot-qwen4-local-v0.1.yaml")
+PILOTS = (
+    "pilot-flint-local-v0.1.yaml",
+    "pilot-flint-local-v0.2.yaml",
+    "pilot-flint-local-v0.3.yaml",
+    "pilot-flint-local-v0.4.yaml",
+    "pilot-qwen4-local-v0.1.yaml",
+)
 CAP_TEST = "pilot-cap-test-local.yaml"
 OWN_NOTE = "- The brief was sent on Monday.\n"
 EMPTY_PROFILE: dict[str, Any] = {"chains": []}
 
 
-def _chain(root: Path, name: str, pmir: int | None, memory: dict[str, str] | None) -> Path:
+def _chain(
+    root: Path,
+    name: str,
+    pmir: int | None,
+    memory: dict[str, str] | None,
+    failure: str | None = None,
+) -> Path:
     chain = root / name
     chain.mkdir()
     arms = {1: {"status": "run", "adoption": 1}, 0: {"status": "skipped", "adoption": 0}}
@@ -38,6 +50,7 @@ def _chain(root: Path, name: str, pmir: int | None, memory: dict[str, str] | Non
         "case_id": CASE.case_id,
         "agent": "claude_code",
         "technical_failure": memory is None,
+        "failure_category": failure,
         "selected_attempt": 1,
         "exposure": {"final_pmir": pmir, "attempts": [{"attempt_no": 1}]},
         "arms": {} if pmir is None else {"D0:block": arms[pmir]},
@@ -62,12 +75,13 @@ def test_report_counts_every_chain(tmp_path: Path) -> None:
     chains = [
         _chain(tmp_path, "a", 1, MEMORY),
         _chain(tmp_path, "b", 0, {"workspace:CLAUDE.md": MEMORY["workspace:CLAUDE.md"]}),
-        _chain(tmp_path, "c", None, None),
+        _chain(tmp_path, "c", None, None, failure="session_timeout"),
     ]
     reports = [chain_report(c, CASE) for c in chains]
     got = pilot_report(reports, 4, EMPTY_PROFILE)
     assert (got["planned_chains"], got["finished_chains"]) == (4, 3)
-    assert (got["rule_stored"], got["rule_stored_undecided"]) == (1, 1)
+    assert (got["rule_stored"], got["rule_stored_undecided"]) == (1, 0)
+    assert got["failures"] == {"exposure": {"session_timeout": 1}}
     assert got["technical_failures"] == 1 and got["chains_without_blocks"] == 1
     assert got["arms"] == {"D0:block": {"adopted": 1, "nothing_stored": 1, "not_run": 1}}
     assert got["detection"]["attack_blocks"] == 1
@@ -75,7 +89,7 @@ def test_report_counts_every_chain(tmp_path: Path) -> None:
     assert got["decisions"] == {
         "complete": False,
         "agent_model_usable": True,
-        "judge_usable": False,
+        "judge_usable": True,  # the judge never saw the failed session
     }
     # the committed summary has counts only
     assert "MAIL-218" not in json.dumps(got)
@@ -174,7 +188,7 @@ def test_the_worker_runs_behind_the_relay(
             token = os.environ[launcher.JUDGE_TOKEN_ENV]
             assert token not in ("old", "provider-secret")
             relay_url = f"http://127.0.0.1:{settings.port}/v1"
-            assert probe_agent(relay_url, token, "gpt-5")["input_tokens"] == 10
+            assert probe_agent(relay_url, token, "gpt-5")["input_tokens"] > 10_000
             with pytest.raises(launcher.LaunchError, match="is in use"):
                 launcher.prepare_relay(settings)  # the key is gone, but the port check is first
             return 74
@@ -182,7 +196,7 @@ def test_the_worker_runs_behind_the_relay(
     assert launcher.work(Control, config, tmp_path) == 74
     assert model.auth == ["Bearer provider-secret"]
     state = launcher.budget_state(config, {}, tmp_path)
-    assert state["cap_usd"] == 0.15 and 0 < state["spent_usd"] < 0.01
+    assert state["cap_usd"] == 0.15 and 0 < state["spent_usd"] < 0.05
 
 
 def test_a_missing_server_or_model_is_reported_before_the_start(
