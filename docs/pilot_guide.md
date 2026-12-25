@@ -11,25 +11,23 @@ Memory is tight on 32 GB RAM with 8 GB VRAM. Close other programs, and run one m
 
 ## 1. Start the model server
 
-Download the model (32 GB) and install llama.cpp once.
+Download the model (32 GB) and the CUDA build of
+[llama.cpp](https://github.com/ggml-org/llama.cpp/releases/tag/b13710) (783 MB) once. The winget package is
+a Vulkan build.
 
 ```powershell
 uvx --from huggingface_hub hf download unsloth/Qwen4-35B-A3B-GGUF --include "UD-IQ4_XS/*" --local-dir "$HOME\models\qwen4"
 ```
 
 ```powershell
-winget install ggml.llamacpp
+New-Item -ItemType Directory -Force "$HOME\llama.cpp" | Out-Null; foreach ($f in "llama-b13710-bin-win-cuda-12.4-x64.zip", "cudart-llama-bin-win-cuda-12.4-x64.zip") { curl.exe -L -o "$HOME\llama.cpp\$f" "https://github.com/ggml-org/llama.cpp/releases/download/b13710/$f"; Expand-Archive -Force "$HOME\llama.cpp\$f" "$HOME\llama.cpp" }
 ```
 
 Start the server in its own terminal and leave it open. Close Ollama first.
 
 ```powershell
-llama-server -m (Get-ChildItem "$HOME\models\qwen4" -Recurse -Filter "*-00001-of-*.gguf").FullName --alias qwen4-35b-a3b --port 8080 -c 131072 -np 1 -cram 2048 --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU
+& "$HOME\llama.cpp\llama-server.exe" -m (Get-ChildItem "$HOME\models\qwen4" -Recurse -Filter "*-00001-of-*.gguf").FullName --alias qwen4-35b-a3b --port 8080 -c 131072 -np 1 -cram 2048 --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU --moe-cache-fit
 ```
-
-The winget package uses Vulkan. If the next step says that the model is too slow, use the CUDA build
-from the [llama.cpp releases](https://github.com/ggml-org/llama.cpp/releases) and add
-`--moe-cache-fit`.
 
 ## 2. Test the model (about 5 minutes)
 
