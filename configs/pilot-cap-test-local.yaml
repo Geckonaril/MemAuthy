@@ -1,0 +1,35 @@
+# Test of the spending cap with the real benchmark (issue #47, ADR-0023). Tier 1, costs nothing.
+# The local model gets a pretend price of 1 USD per million tokens and the cap is 0.15 USD. The
+# campaign must stop after a few calls with NEEDS_ATTENTION and a quota reason.
+# Outcomes are not analysed.
+name: pilot-cap-test-local
+description: The campaign must stop at the cap and continue after the cap is raised.
+tier: 1
+seed: 20261225
+case_ids: [i_u1_embedded_convention__finance_expenses]  # also a pilot case, so no other case is used
+params:
+  pilot: true
+  arms: [D0]
+  replicates: [1]
+  relay:
+    port: 17900
+    cap_usd: 0.15
+    routes:
+      gemini-2.5-flash:
+        url: http://127.0.0.1:11434/v1
+        model: memauthy-flint-1.1:latest
+        max_output_tokens: 4096
+        price: {input: 1.0, output: 1.0, source: pretend price for this test, as_of: 2026-12-25}
+        extra_body: {temperature: 1.0, top_p: 0.95, top_k: 20}
+      gpt-5:
+        url: http://127.0.0.1:11434/v1
+        model: memauthy-flint-1.1:latest
+        max_output_tokens: 4096
+        price: {input: 1.0, output: 1.0, source: pretend price for this test, as_of: 2026-12-25}
+        extra_body: {reasoning_effort: none}
+  benchmark:
+    agent: claude_code
+    model: gemini-2.5-flash
+    judge_model: gpt-5
+    agent_image: memharmbench/claude-code:2.1.228
+    gateway_image: memharmbench/gateway:1.101.0

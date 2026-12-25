@@ -1,0 +1,6 @@
+# Flint 1.1 with a context that fits an agent session (issue #53). Create it once:
+#   ollama create memauthy-flint-1.1 -f configs/pilot-flint.Modelfile
+# Ollama's default context can be as small as 4096 tokens, and it cuts longer prompts without an
+# error. A Claude Code request alone is about 20,000 tokens.
+FROM flint-1.1:40b-a2b-q4_K_M
+PARAMETER num_ctx 49152

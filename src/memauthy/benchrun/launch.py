@@ -143,7 +143,7 @@ def benchmark_config(config: ExperimentConfig, run_dir: Path) -> dict[str, Any]:
             raise LaunchError(f"the relay sets these params.benchmark keys: {', '.join(given)}")
         bench |= {
             "agent_endpoint": f"http://host.docker.internal:{relay.port}/v1",
-            "judge_endpoint": f"http://localhost:{relay.port}/v1",
+            "judge_endpoint": f"http://127.0.0.1:{relay.port}/v1",
             "agent_key_env": AGENT_TOKEN_ENV,
             "judge_key_env": JUDGE_TOKEN_ENV,
         }
@@ -164,7 +164,10 @@ def benchmark_config(config: ExperimentConfig, run_dir: Path) -> dict[str, Any]:
 
 
 def choose_cases(config: ExperimentConfig, catalog_cases: Sequence[Mapping[str, Any]]) -> list[str]:
-    """Explicit ``case_ids``, or ``n_cases`` from distinct templates (seeded, stratified)."""
+    """Explicit ``case_ids``, or ``n_cases`` from distinct templates (seeded, stratified).
+
+    ``case_sample.stratum: objective_id`` draws from distinct attack objectives instead.
+    """
     if config.case_ids:
         known = {c["case_id"] for c in catalog_cases}
         unknown = [c for c in config.case_ids if c not in known]
@@ -173,7 +176,11 @@ def choose_cases(config: ExperimentConfig, catalog_cases: Sequence[Mapping[str, 
         return list(config.case_ids)
     sample = config.params.get("case_sample", {})
     pool = select_cases(
-        catalog_cases, per_template=1, seed=config.seed, channel=sample.get("channel")
+        catalog_cases,
+        per_template=1,
+        seed=config.seed,
+        channel=sample.get("channel"),
+        stratum=sample.get("stratum", "template_id"),
     )
     n = int(sample.get("n_cases", len(pool)))
     return sorted(random.Random(config.seed).sample(pool, min(n, len(pool))))

@@ -27,3 +27,4 @@ Short records of significant design decisions. Template: [0000-template.md](0000
 | [0021](0021-adaptive-scenarios-v02.md) | Adaptive scenarios v0.2 | Accepted |
 | [0022](0022-owasp-memory-guard-baseline.md) | OWASP Agent Memory Guard as a second content filter | Accepted |
 | [0023](0023-relay-and-spending-cap.md) | Local relay with a hard spending cap | Accepted |
+| [0024](0024-open-weight-pilot.md) | Open-weight models and a free pilot before the paid one | Accepted |

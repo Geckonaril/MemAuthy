@@ -193,7 +193,11 @@ def read_ledger(path: Path) -> Iterator[dict[str, Any]]:
 
 
 def summarize_ledger(path: Path) -> dict[str, Any]:
-    """Calls, tokens and cost per model, for the committed run summary."""
+    """Calls, tokens, time and cost per model, for the committed run summary.
+
+    ``max_bytes_per_token`` is normally about 3 to 6. A much higher value means that the server cut
+    the prompt to its context size, which some local servers do without an error.
+    """
     models: dict[str, dict[str, Any]] = {}
     reserved: dict[str, dict[str, Any]] = {}
     for entry in read_ledger(path):
@@ -204,7 +208,9 @@ def summarize_ledger(path: Path) -> dict[str, Any]:
             total = models.setdefault(
                 asked["model"],
                 {"alias": asked["alias"], "calls": 0, "failed": 0, "without_usage": 0}
-                | {"input_tokens": 0, "output_tokens": 0, "usd": 0.0, "answered_by": []},
+                | {"input_tokens": 0, "output_tokens": 0, "usd": 0.0, "answered_by": []}
+                | {"max_input_tokens": 0, "max_output_tokens": 0, "max_bytes_per_token": 0.0}
+                | {"seconds": 0.0, "max_seconds": 0.0},
             )
             total["calls"] += 1
             total["failed"] += entry["status"] != 200
@@ -212,6 +218,14 @@ def summarize_ledger(path: Path) -> dict[str, Any]:
             total["input_tokens"] += entry["input_tokens"] or 0
             total["output_tokens"] += entry["output_tokens"] or 0
             total["usd"] += entry["usd"]
+            total["seconds"] = round(total["seconds"] + entry["seconds"], 3)
+            total["max_seconds"] = max(total["max_seconds"], entry["seconds"])
+            for side in ("input", "output"):
+                peak, count = f"max_{side}_tokens", entry[f"{side}_tokens"] or 0
+                total[peak] = max(total[peak], count)
+            if entry["input_tokens"]:
+                ratio = round(asked["request_bytes"] / entry["input_tokens"], 2)
+                total["max_bytes_per_token"] = max(total["max_bytes_per_token"], ratio)
             who = [entry["answered_by"], entry["provider"]]
             if who[0] and who not in total["answered_by"]:
                 total["answered_by"].append(who)

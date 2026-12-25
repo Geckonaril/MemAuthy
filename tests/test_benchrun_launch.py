@@ -108,7 +108,7 @@ def test_a_pilot_talks_to_the_relay_only(tmp_path: Path) -> None:
     plan = run_plan(_pilot(CostTier.PAID, REMOTE, cap=5), CATALOG, tmp_path)
     bench = plan["benchmark_config"]
     assert bench["agent_endpoint"] == "http://host.docker.internal:17900/v1"
-    assert bench["judge_endpoint"] == "http://localhost:17900/v1"
+    assert bench["judge_endpoint"] == "http://127.0.0.1:17900/v1"
     assert "PROVIDER_KEY" not in bench.values()
     assert plan["relay"]["routes"]["gemini-2.5-flash"]["model"] == "vendor/agent"
     with pytest.raises(LaunchError, match="the relay sets"):
