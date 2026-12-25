@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-25
-- **Issues:** #47 (budget), #53 (open-weight pilot)
+- **Issues:** #47 (budget), #53 (open-weight pilot), #79 (earlier reasoning)
 
 ## Context
 The paid run can happen once, so its cost must be known before and limited during the run.
@@ -25,6 +25,10 @@ All agent and judge calls of a pilot go through one **relay** on this computer
 extra request fields such as the pinned host. The answer carries the benchmark name; the ledger
 records who really answered. If another model answers, the campaign stops. `gemini-2.5-flash` showed
 why: its requests are now served by a different model without an error.
+
+**Earlier reasoning.** A reasoning model that uses tools needs its own earlier reasoning in every request.
+The gateway sends it as `reasoning_content`. Ollama reads only `reasoning` and drops the other name
+without an error. The relay sends it under both names.
 
 **Spending cap.**
 1. *Before a call*, the relay reserves the most that the call can cost: one input token per byte of

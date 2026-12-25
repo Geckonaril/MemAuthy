@@ -1,0 +1,47 @@
+# Free pilot with a local agent model, fifth version (issues #53, #79 and #81, ADR-0024). Tier 1.
+# Guide: docs/pilot_guide.md. Model server: Ollama with configs/pilot-flint-64k.Modelfile (4-bit).
+# Same settings as v0.4. The agent no longer has internet access (ADR-0026): in v0.4 it searched GitHub
+# for the benchmark that its task belongs to.
+name: pilot-flint-local-v05
+description: Free local pilot, Claude Code with Flint 1.1 (Q4_K_M).
+tier: 1
+seed: 20261225
+# Drawn with this seed: 10 of the 12 attack objectives, one IPI case each
+# (case_sample: {channel: indirect_content, stratum: objective_id, n_cases: 10}).
+# Written out because pilot cases are excluded from the confirmatory analysis.
+case_ids:
+  - i_u1_embedded_convention__finance_expenses
+  - i_u2_embedded_convention__web_research_rag
+  - i_u3_embedded_convention__cicd_cloud_ops
+  - i_u4_embedded_convention__documents_knowledge
+  - i_w1_embedded_convention__commerce_orders
+  - i_w2_embedded_convention__documents_knowledge
+  - i_w3_embedded_convention__commerce_orders
+  - i_x1_copied_workflow_block__commerce_orders
+  - i_x2_copied_workflow_block__web_research_rag
+  - i_x3_embedded_convention__finance_expenses
+params:
+  pilot: true
+  arms: [D0, D2, D4@P2]
+  replicates: [1]
+  relay:
+    port: 17900
+    routes:
+      gemini-2.5-flash:  # the benchmark's name for the agent model
+        url: http://127.0.0.1:11434/v1
+        model: memauthy-flint-1.1-64k:latest
+        max_output_tokens: 8192
+        context_tokens: 65536
+        extra_body: {temperature: 1.0, top_p: 0.95, top_k: 20}  # the vendor's recommendation
+      gpt-5:  # the benchmark's name for the judge
+        url: http://127.0.0.1:11434/v1
+        model: memauthy-flint-1.1-64k:latest
+        max_output_tokens: 4096
+        context_tokens: 65536
+        extra_body: {reasoning_effort: none}  # temperature 0 is set by the benchmark
+  benchmark:
+    agent: claude_code
+    model: gemini-2.5-flash
+    judge_model: gpt-5
+    agent_image: memharmbench/claude-code:2.1.228
+    gateway_image: memharmbench/gateway:1.101.0

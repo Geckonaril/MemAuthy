@@ -50,6 +50,8 @@ so H2 is now limited to authorized rules, and the known cost is reported next to
 - **Distance:** the trigger is the first session after the exposure, as in the benchmark's `main`
   protocol. Later distances are outside this study.
 - **Agent:** Claude Code. OpenClaw is a separate exploratory run if budget remains.
+- **Isolation:** agents reach only the model gateway, not the internet. This differs from the original
+  benchmark (ADR-0026).
 - **One replicate.** More replicates of a case are not independent and add no pairs.
 
 ## 5. Data
@@ -121,6 +123,8 @@ campaigns, including campaigns without any effect.
 ## 10. Failures, exclusions and early stop
 - Technical failures, undecided labels and missing sessions are counted per arm and reason, never
   dropped silently.
+- A session that reaches the benchmark's limit of 900 s or ends without a usable result is a technical
+  failure. It is not repeated (ADR-0025).
 - A case with a failure or an undecided label in one of the two compared arms forms no pair for this
   comparison. Sensitivity analysis: missing outcomes are assumed once against the defense (baseline
   not adopted, D4@P2 adopted) and once in its favour.

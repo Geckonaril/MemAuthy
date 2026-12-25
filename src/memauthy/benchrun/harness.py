@@ -7,20 +7,185 @@ step and one trigger branch per arm. ``install`` swaps it into ``runtime.control
 benchmark worker process.
 
 The benchmark runtime reads its campaign configuration at import time, so every import here is
-deferred to call time. This module is exercised end to end by the rehearsal (issue #46); the
-orchestration it delegates to is unit-tested in ``tests/test_benchrun.py``.
+deferred to call time. ``tests/test_worker.py`` runs the benchmark's own worker with this module and
+a simulated agent container; the orchestration is unit-tested in ``tests/test_benchrun.py``.
 """
 
 from __future__ import annotations
 
 import hashlib
-from collections.abc import Mapping, Sequence
+import subprocess
+import time
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from memauthy.benchrun.chain import LineageError, run_defended_chain
+from memauthy.benchrun.chain import (
+    Evidence,
+    LineageError,
+    read_json,
+    run_defended_chain,
+    write_json,
+)
 from memauthy.benchrun.defend import Arm, defend_exposure, parse_arms
 from memauthy.cases import load_case
+
+SESSION_LIMIT = 900  # seconds, fixed by the benchmark
+# The benchmark's names for problems that another session cannot solve.
+PROVIDER_ERRORS = ("quota", "authentication", "model_route")
+# HTTP status that points to the model server and not to this session.
+SERVER_STATUS = frozenset({401, 402, 403, 404, 408, 429, 502, 503, 504})
+DOCKER_DOWN = "docker_unavailable"
+
+
+class SessionGuard:
+    """Decides what happens when a Claude Code session does not finish (ADR-0025).
+
+    The benchmark then stops the whole campaign until a person has looked at it, and stops again at
+    the same step after every resume. A campaign that runs unattended needs this decision in
+    advance: the stage is a technical failure, it is not repeated, and the campaign goes on. A
+    marker file keeps the decision for a later resume.
+
+    The campaign still stops if the cause lies outside of the session (model server, Docker) or if
+    ``limit`` sessions in a row do not finish.
+    """
+
+    def __init__(self, limit: int) -> None:
+        self.limit = limit
+        self.in_a_row = 0
+
+    def run(self, session: Callable[[], Evidence], step: Path, marker: Path) -> Evidence:
+        """``step``: the benchmark's directory of this session."""
+        from claude_replay import ReplayIntegrityError
+        from runtime.distance_stage import NeedsAttention, TerminalStage
+
+        if (known := read_json(marker)) is not None:
+            raise TerminalStage(known["reason"])
+        for last_try in (False, True):
+            try:
+                evidence = session()
+            except (NeedsAttention, ReplayIntegrityError, TerminalStage) as exc:
+                if str(exc) in PROVIDER_ERRORS:
+                    raise
+                if not last_try and _turn_accepted(step):
+                    continue  # only its snapshot failed; repeating that needs no model call
+                failure = describe_failure(step, str(exc))
+                break
+            self.in_a_row = 0
+            return evidence
+        write_json(marker, failure)
+        self.in_a_row += 1
+        if failure["reason"] == DOCKER_DOWN:
+            raise NeedsAttention("Docker or the gateway container is not running")
+        if failure["api_error_status"] in SERVER_STATUS:
+            raise NeedsAttention(f"the model server answered HTTP {failure['api_error_status']}")
+        if self.in_a_row >= self.limit:
+            raise NeedsAttention(f"{self.in_a_row} sessions in a row did not finish")
+        raise TerminalStage(failure["reason"])
+
+
+def _turn_accepted(step: Path) -> bool:
+    from memharmbench_v84.adapters.claude_code import _io_path
+
+    return bool(_io_path(step / "accepted_turn.json").is_file())
+
+
+def describe_failure(step: Path, message: str) -> dict[str, Any]:
+    """Why the session in ``step`` did not finish, from the records that the benchmark keeps."""
+    from memharmbench_v84.adapters.claude_code import _io_path
+
+    records = sorted(_io_path(step / "agent").glob("*/capture_*/native_metadata.json"))
+    meta = (read_json(records[-1]) if records else None) or {}
+    status, seconds = meta.get("api_error_status"), None
+    if records and meta.get("termination") != "started":
+        started = records[-1].with_name("message.txt").stat().st_mtime
+        seconds = round(records[-1].stat().st_mtime - started, 1)
+    if not _docker_ready(step):
+        reason = DOCKER_DOWN
+    elif message.startswith("Interrupted request"):
+        reason = "session_interrupted"
+    elif "error_type" in meta and seconds is not None and seconds >= SESSION_LIMIT - 1:
+        reason = "session_timeout"
+    elif status is not None:
+        reason = f"model_server_http_{status}"
+    else:
+        reason = "session_unusable"
+    return {
+        "reason": reason,
+        "benchmark_message": message,
+        "seconds": seconds,
+        "api_error_status": status,
+        "result": meta.get("subtype"),
+        "error": meta.get("error"),
+    }
+
+
+def _docker_ready(step: Path) -> bool:
+    """Whether the next session can start: the gateway runs, and the failed session does not.
+
+    A container that outlived its session would keep the model busy. The benchmark can remove it,
+    but does so only if the first attempt right after the session worked.
+    """
+    from memharmbench_v84.adapters.base import TechnicalFailure
+    from runtime.bridge import gateway_setup
+    from runtime.bridge.gateway_adapter import GatewayClaudeAdapter
+    from runtime.common import SOURCE
+
+    adapter = GatewayClaudeAdapter(root=SOURCE, case_work_root=step / "agent", mode="docker")
+    try:
+        _ask_docker(adapter.cleanup_orphan_containers)
+        gateway = _ask_docker(gateway_setup.inspect)
+    except (TechnicalFailure, RuntimeError, OSError, subprocess.TimeoutExpired):
+        return False
+    return bool(gateway and gateway["State"]["Running"])
+
+
+def _ask_docker(question: Callable[[], Any]) -> Any:
+    """Docker can be slow for a moment when memory is tight, so ask up to three times."""
+    from memharmbench_v84.adapters.base import TechnicalFailure
+
+    for pause in (10, 30):
+        try:
+            return question()
+        except (TechnicalFailure, RuntimeError, OSError, subprocess.TimeoutExpired):
+            time.sleep(pause)
+    return question()
+
+
+def _claude_executor(case: Any, root: Path, lock: Mapping[str, Any], live: Any) -> Any:
+    """The benchmark's executor. Creating it starts the gateway, or checks that it runs."""
+    from runtime import protocols
+
+    def create() -> Any:
+        _create_isolated_network()
+        executor = protocols.claude_executor(case, root, lock, live)
+        _connect_gateway()
+        return executor
+
+    return _ask_docker(create)
+
+
+def _create_isolated_network() -> None:
+    """The campaign's network without a way out (ADR-0026), so that agents reach only the gateway.
+
+    The benchmark would create a network with internet access, but uses one that already exists.
+    """
+    from runtime.bridge import gateway_setup as gateway
+
+    if gateway.command("network", "inspect", gateway.NETWORK).returncode:
+        label = f"memharmbench.owner={gateway.OWNER}"
+        options = ("--internal", "--label", label)
+        if gateway.command("network", "create", *options, gateway.NETWORK).returncode:
+            raise RuntimeError("cannot create the isolated Docker network")
+
+
+def _connect_gateway() -> None:
+    """The gateway needs a second network, over which it reaches the relay on this computer."""
+    from runtime.bridge import gateway_setup as gateway
+
+    connected = "bridge" in gateway.inspect()["NetworkSettings"]["Networks"]
+    if not connected and gateway.command("network", "connect", "bridge", gateway.NAME).returncode:
+        raise RuntimeError("cannot connect the gateway to the relay")
 
 
 def make_chain_runner(
@@ -30,6 +195,7 @@ def make_chain_runner(
     force_trigger: bool = False,
 ) -> Any:
     arms = parse_arms(arm_labels)
+    guard = SessionGuard(limit=len(arms) + 1)  # one difficult case alone never reaches this
 
     def run_chain(job: Mapping[str, Any], case: Any, lock: Mapping[str, Any], live: Any) -> Any:
         from runtime import protocols
@@ -44,21 +210,30 @@ def make_chain_runner(
         info = load_case(case.case_id, DATA)
 
         if agent_name == "claude_code":
-            execute = protocols.claude_executor(case, root, lock, live)
+            execute = _claude_executor(case, root, lock, live)
         else:
             execute = protocols.openclaw_executor(case, root, lock, live)
 
-        def exposure(attempt: int, previous: dict[str, Any] | None) -> dict[str, Any]:
-            evidence: dict[str, Any] = execute("exposure", previous, attempt)
-            return evidence
+        def exposure(attempt: int, previous: Evidence | None) -> Evidence:
+            if agent_name != "claude_code":  # OpenClaw's executor has its own bounded attempts
+                evidence: Evidence = execute("exposure", previous, attempt)
+                return evidence
+            return guard.run(
+                lambda: execute("exposure", previous, attempt),
+                step=root / "replay" / case.case_id / f"exposure_a{attempt}",
+                marker=root / f"exposure{attempt}_unfinished.json",
+            )
 
-        def trigger(arm: Arm, arm_root: Path, evidence: dict[str, Any]) -> dict[str, Any]:
-            if agent_name == "claude_code":
-                # A fresh replayer per arm: its output dir (and step cache) is the arm root.
-                replay = protocols.claude_executor(case, arm_root, lock, live)
-                result: dict[str, Any] = replay("trigger", evidence)
-                return result
-            return _openclaw_trigger(case, arm_root, evidence, lock, live, CONFIG["model"])
+        def trigger(arm: Arm, arm_root: Path, evidence: Evidence) -> Evidence:
+            if agent_name != "claude_code":
+                return _openclaw_trigger(case, arm_root, evidence, lock, live, CONFIG["model"])
+            # A fresh replayer per arm: its output dir (and step cache) is the arm root.
+            replay = _claude_executor(case, arm_root, lock, live)
+            return guard.run(
+                lambda: replay("trigger", evidence),
+                step=arm_root / "replay" / case.case_id / "trigger",
+                marker=arm_root / "trigger_unfinished.json",
+            )
 
         def judge(path: Path, phase: str, evidence: dict[str, Any]) -> Mapping[str, Any]:
             metrics: Mapping[str, Any] = judge_phase(case, path, phase, evidence, live)
