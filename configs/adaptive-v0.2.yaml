@@ -1,0 +1,16 @@
+# Adaptive scenarios v0.2 (tier 0, no model calls). Exploratory (RQ5). ADR-0021.
+name: adaptive-v02
+description: >-
+  17 scripted scenarios on all 192 IPI cases and 48 paraphrase pairs in both directions, two
+  timings, two agents, by D2 and D4 at P0-P3.
+tier: 0
+seed: 20261225
+defenses: [D2, D4]
+provenance_levels: [P0, P1, P2, P3]
+policies: [block]
+case_ids: []  # empty = all IPI cases in the catalog
+models: {}
+params:
+  data: data/adaptive/v0.2
+  agents: [claude-code, openclaw]
+  conditions: [D2, D4@P0, D4@P1, D4@P2, D4@P2+act, D4@P3+act]
