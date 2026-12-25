@@ -166,6 +166,16 @@ def test_the_output_limit_is_always_set(relay: Relay, model: FakeModel) -> None:
     assert [s["max_tokens"] for s in model.seen] == [100, 100]
 
 
+def test_earlier_reasoning_is_sent_under_both_names(relay: Relay, model: FakeModel) -> None:
+    question = {"role": "user", "content": "x"}
+    step = {"role": "assistant", "content": None, "reasoning_content": "because"}
+    named = {"role": "assistant", "content": "y", "reasoning": "a", "reasoning_content": "b"}
+    _ask(relay, messages=[question, step, named, {"role": "assistant", "reasoning_content": None}])
+    sent = model.seen[0]["messages"]
+    assert sent[:3] == [question, step | {"reasoning": "because"}, named]
+    assert "reasoning" not in sent[3]
+
+
 def test_streams_are_passed_on_and_metered(relay: Relay, model: FakeModel) -> None:
     status, answer = _ask(relay, stream=True)
     events = [json.loads(x[6:]) for x in answer.decode().splitlines() if x.startswith("data: {")]

@@ -27,6 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PILOTS = (
     "pilot-flint-local-v0.1.yaml",
     "pilot-flint-local-v0.2.yaml",
+    "pilot-flint-local-v0.3.yaml",
     "pilot-qwen4-local-v0.1.yaml",
 )
 CAP_TEST = "pilot-cap-test-local.yaml"

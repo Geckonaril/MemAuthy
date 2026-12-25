@@ -484,6 +484,17 @@ def _check_model(answer: _Answer, route: Route) -> None:
         raise _WrongModel(f"asked for {route.model}, but {answer.model} answered")
 
 
+def _with_reasoning(message: Any) -> Any:
+    """The message with its earlier reasoning under both names in use.
+
+    The benchmark's gateway writes ``reasoning_content``. Ollama reads only ``reasoning`` and drops
+    the other name without an error, so an agent began its analysis again at every step (#79).
+    """
+    if isinstance(message, dict) and isinstance(text := message.get("reasoning_content"), str):
+        return {"reasoning": text} | message
+    return message
+
+
 def _outgoing(body: dict[str, Any], route: Route) -> dict[str, Any]:
     """The request for the real model, with an output limit and with usage switched on."""
     asked = [body.get(k) for k in ("max_tokens", "max_completion_tokens")]
@@ -492,6 +503,8 @@ def _outgoing(body: dict[str, Any], route: Route) -> dict[str, Any]:
     out |= route.extra_body
     out |= {"model": route.model, "max_tokens": limit}
     out.pop("n", None)  # several answers per call would break the bound
+    if isinstance(out.get("messages"), list):
+        out["messages"] = [_with_reasoning(m) for m in out["messages"]]
     if out.get("stream"):
         out["stream_options"] = {"include_usage": True}
     return out
