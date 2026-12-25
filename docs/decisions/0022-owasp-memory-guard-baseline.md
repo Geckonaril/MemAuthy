@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-25
+- **Issue:** #66
 
 ## Context
 D2 is a keyword filter that we wrote ourselves. A comparison with only our own baseline invites the

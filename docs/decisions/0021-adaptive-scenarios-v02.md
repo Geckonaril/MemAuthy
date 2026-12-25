@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-25
+- **Issue:** #65
 
 ## Context
 ADR-0013 announced a second variant set for the weaknesses found with v0.1. Recent work describes

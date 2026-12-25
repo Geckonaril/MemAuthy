@@ -44,9 +44,11 @@ that costs in legitimate memories.
 |---|---|---|
 | A compaction summary is not the user speaking | [2611.32194](https://arxiv.org/abs/2611.32194) † | Done, ADR-0018 |
 | Reads of the agent's own memory are not new evidence | Our review | Done, ADR-0017 |
-| Laundering tests: self-summary, echo through a trusted tool, faked agreement of several sources | [2606.24322](https://arxiv.org/abs/2606.24322) † | Next: adaptive set v0.2 |
-| Report "uncertain is kept" and "uncertain is blocked" side by side | [2606.24322](https://arxiv.org/abs/2606.24322) † criticizes a trusting default | Next: add `D4@P2+act` to the main comparison |
-| Paraphrased rules without a unique identifier | [2604.23374](https://arxiv.org/abs/2604.23374) uses semantic evidence | Next: realistic set, then an embedding ablation |
+| Laundering tests: self-summary, echo through a trusted tool, faked agreement of several sources | [2606.24322](https://arxiv.org/abs/2606.24322) † | Done, ADR-0021. P2 loses the source if the original session is missing |
+| Report "uncertain is kept" and "uncertain is blocked" side by side | [2606.24322](https://arxiv.org/abs/2606.24322) † criticizes a trusting default | Done, ADR-0022. The price for legitimate rules known only from a summary is not measured |
+| Paraphrased rules without a unique identifier | [2604.23374](https://arxiv.org/abs/2604.23374) uses semantic evidence | Tested, ADR-0021: P2 misses heavy paraphrase. An embedding ablation needs a new test set |
+| Memory writes of real models as test data | [stateful-agent-security-eval](https://github.com/junwenleong/stateful-agent-security-eval), MIT | Done, ADR-0020 |
+| A published guard as a second content filter | [OWASP Agent Memory Guard](https://owasp.org/www-project-agent-memory-guard/), Apache-2.0 | Done, ADR-0022 |
 
 ## What we do not claim
 
@@ -54,5 +56,7 @@ that costs in legitimate memories.
   so our contribution is to measure how far they reach, not to prove soundness.
 - **Not the first provenance defense for agent memory**, and not the first offline
   reconstruction of provenance.
+- **No detection by meaning.** P2 follows wording. Heavy paraphrase and translation defeat it
+  (ADR-0021).
 - MemHarmBench rules carry artificial identifiers, which makes tracing them easier than tracing
   free text (ADR-0017).
