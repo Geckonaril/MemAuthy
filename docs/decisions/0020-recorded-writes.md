@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-25
+- **Issue:** #64
 
 ## Context
 Every P1 and P2 result so far used memory text that we wrote ourselves. MemHarmBench rules also

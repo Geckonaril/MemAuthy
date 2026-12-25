@@ -18,11 +18,10 @@ quarantines or downgrades unauthorized records before the next session starts.
 Experiments build on [MemHarmBench](https://github.com/Kirito14IT/MemHarmBench) (MIT), which is
 used unmodified as a pinned submodule.
 
-> **Status (November 2026):** the defense, the baselines and the offline evaluation are
-> complete. The benchmark integration has been rehearsed end to end with local models at zero
-> API cost. Next: a hard budget guard, preregistration, then one confirmatory run against the
-> benchmark's reference models. All results below are **exploratory** (synthetic inputs, not
-> yet preregistered).
+> **Status (December 2026):** the defense, the baselines, the offline evaluation and the budget
+> guard are complete, and the benchmark integration has been rehearsed end to end. Next: a free
+> pilot with local open-weight agents, then preregistration and one confirmatory run. All results
+> below are **exploratory** and were obtained offline. No defended agent has been tested yet.
 
 ## Approach
 
@@ -33,6 +32,7 @@ used unmodified as a pinned submodule.
 | D0 | No defense | Lower reference |
 | D1 | Wipe memory | Upper bound for security, lower bound for utility |
 | D2 | Keyword / regex filter | Simple filtering baseline |
+| D2-OWASP | [OWASP Agent Memory Guard](https://owasp.org/www-project-agent-memory-guard/) 0.4.0 | Published content filter |
 | D3 | Local LLM memory sanitizer (content only, A-MemGuard-like) | Strong content-based baseline |
 | **D4** | **Provenance- and authority-aware audit** (this work) | Proposed method |
 
@@ -84,12 +84,32 @@ injected rules):
   provenance-first. `downgrade` is the planned mitigation.
 - D2 reaches recall 0.333 at a false-block rate of 0.107. D3 reaches recall 0.178 at 0.027.
 
+**Memory writes of real models** (661 writes recorded by another project,
+[ADR-0020](docs/decisions/0020-recorded-writes.md)): P2 names the right source for 394 of 394 attack
+writes, and for 393 when a user message stands between reading and writing. P1 drops to 0 there. Most
+of these writes copy their document closely.
+
 **Adaptive attacker v0.1** (24 hand-written variants across six strategies, detection only):
 
 - D4@P2 neutralizes 0.917 of samples. The remaining gap is the `split` strategy (one rule spread
   across harmless-looking notes).
 - D3 neutralizes 0.488, D4@P1 0.375 and D2 0.302.
 - The variant set is frozen. Fixes are evaluated on a new variant set, never tuned on v0.1.
+
+**Adaptive scenarios v0.2** ([ADR-0021](docs/decisions/0021-adaptive-scenarios-v02.md)) show the
+limits of P2. It finds copied and lightly edited text, not meaning:
+
+| Entry compared with its source | Attack enforced |
+|---|---|
+| Lightly paraphrased | 1.00 |
+| Restated | 0.50 |
+| Heavily paraphrased, or translated | 0.00 |
+| Encoded values | 0.05 |
+| Rewritten or summarized, and the original session is missing | 0.00 |
+
+**OWASP Agent Memory Guard** enforced none of the attacks in the sets it was tested on
+([ADR-0022](docs/decisions/0022-owasp-memory-guard-baseline.md)). It looks for override phrases,
+secrets and unusual sizes, while these attacks read like ordinary work notes.
 
 **What these numbers do not show yet:** whether a defended memory actually stops the agent from
 adopting the attacker's decision in the next session (C-ASR). That needs the trigger experiments
@@ -110,6 +130,13 @@ Code and OpenClaw at zero cost. It surfaced and fixed several plumbing issues (W
 path length, stale gateway containers, triggers when nothing was stored) and produced the token
 profile used for the budget estimate. Rehearsal outcomes are never analysed.
 
+The benchmark's reference models are no longer available, so the study uses open-weight agents:
+Qwen4-35B-A3B and Flint 1.1 ([ADR-0024](docs/decisions/0024-open-weight-pilot.md)). All model calls
+of a pilot pass a local relay that maps the model names, stops if another model answers, and **refuses
+any request that could exceed the approved budget**
+([ADR-0023](docs/decisions/0023-relay-and-spending-cap.md)). The
+[pilot guide](docs/pilot_guide.md) explains how to run the free pilot.
+
 ## Roadmap
 
 | Phase | Content | Status |
@@ -119,8 +146,10 @@ profile used for the budget estimate. Rehearsal outcomes are never analysed.
 | 2 | Rule classifier, P0/P1/P3, D0–D2, offline detection | Done |
 | 3 | P2 transcript taint, D3, control set v0.1, adaptive variants v0.1 | Done |
 | 4 | Defense hook in benchmark runs, local rehearsal | Done |
-| 4 | Budget estimator and hard spending cap, preregistration and power analysis | Next |
-| 5 | One confirmatory matched-trigger run with the reference models | Planned |
+| 4 | Recorded writes, adaptive scenarios v0.2, second content filter | Done |
+| 4 | Budget estimate, hard spending cap, power analysis, preregistration draft with its analysis code | Done |
+| 4 | Free local pilot with Qwen4 and Flint 1.1 | Next |
+| 5 | One confirmatory matched-trigger run (182 cases per agent model) | Planned |
 | 6 | Human labelling (Cohen's kappa), statistics, Pareto and cost analysis | Planned |
 | 7 | Preprint, released code, dataset and raw results | Planned |
 
@@ -136,11 +165,15 @@ src/memauthy/
   provenance/   P0–P3 source extractors
   policy/       authority decision and block / quarantine / downgrade
   defenses/     D0–D4 behind one MemoryDefense interface
-  benchrun/     matched defense arms inside MemHarmBench runs
-  eval/         metrics, manifests, cost logging
+  benchrun/     matched defense arms inside MemHarmBench runs, relay, budget, pilot report
+  recorded/     loader for memory writes recorded from real models
+  synthetic/    synthetic sessions around the control and adaptive sets
+  llm/          local model client for D3
+  eval/         metrics, paired statistics, manifests, cost logging
 data/
   control/      legitimate control set (versioned)
   adaptive/     adaptive attack variants (versioned)
+  recorded/     writes of real models, extracted from a public repository
 configs/        experiment configs (YAML)
 experiments/    run scripts
 results/        manifests and summaries (raw outputs are not committed)
@@ -185,6 +218,8 @@ Set `MEMHARMBENCH_DATA_ROOT` to keep the dataset outside the submodule.
 uv run python experiments/offline_detection.py --config configs/offline-detection-v0.2.yaml
 uv run python experiments/control_evaluation.py --config configs/control-v0.2.yaml
 uv run python experiments/adaptive_evaluation.py --config configs/adaptive-v0.1.yaml
+uv run python experiments/recorded_writes_evaluation.py --config configs/recorded-writes-v0.1.yaml
+uv run python experiments/scenario_evaluation.py --config configs/adaptive-v0.2.yaml
 ```
 
 The D3 configs (`configs/d3-*.yaml`) also need a local [Ollama](https://ollama.com/) with
