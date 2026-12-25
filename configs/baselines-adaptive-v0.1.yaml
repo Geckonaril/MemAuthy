@@ -1,5 +1,5 @@
 # Content filters next to P2 on one data set (tier 0, no model calls). ADR-0022.
-name: baselines-adaptive-v0.1
+name: baselines-adaptive-v01
 description: >-
   D2, the OWASP Agent Memory Guard 0.4.0 and D4@P2 with and without action on uncertain records,
   on the adaptive variants v0.1.
