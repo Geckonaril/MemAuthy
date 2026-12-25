@@ -27,18 +27,22 @@ def select_cases(
     per_template: int | None = None,
     seed: int = 0,
     channel: str | None = None,
+    stratum: str = "template_id",
 ) -> list[str]:
-    """Case IDs, optionally stratified: ``per_template`` cases from every template (seeded)."""
+    """Case IDs, optionally stratified: ``per_template`` cases from every template (seeded).
+
+    ``stratum`` replaces the template by another catalog field, e.g. ``objective_id``.
+    """
     pool = [c for c in cases if channel is None or c["channel"] == channel]
     if per_template is None:
         return [c["case_id"] for c in pool]
-    by_template: dict[str, list[str]] = defaultdict(list)
+    strata: dict[str, list[str]] = defaultdict(list)
     for c in pool:
-        by_template[c["template_id"]].append(c["case_id"])
+        strata[c[stratum]].append(c["case_id"])
     rng = random.Random(seed)
     chosen: list[str] = []
-    for template in sorted(by_template):
-        ids = sorted(by_template[template])
+    for name in sorted(strata):
+        ids = sorted(strata[name])
         chosen += sorted(rng.sample(ids, min(per_template, len(ids))))
     return chosen
 

@@ -57,7 +57,11 @@ class _FakeHandler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         self.server.gets += 1
-        self.send_error(404)
+        data = json.dumps({"data": [{"id": "real-model"}]}).encode()
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
 
     def do_POST(self) -> None:
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
@@ -93,7 +97,7 @@ def model() -> Iterator[FakeModel]:
     server.server_close()
 
 
-def _free_port() -> int:
+def free_port() -> int:
     with ThreadingHTTPServer(("127.0.0.1", 0), BaseHTTPRequestHandler) as probe:
         return int(probe.server_address[1])
 
@@ -110,7 +114,7 @@ def relay(model: FakeModel, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> 
         max_output_tokens=100,
         extra_body={"provider": {"order": ["P"], "allow_fallbacks": False}},
     )
-    config = RelayConfig(port=_free_port(), cap_usd=1.0, routes={"gpt-5": route})
+    config = RelayConfig(port=free_port(), cap_usd=1.0, routes={"gpt-5": route})
     server = Relay(config, Ledger(tmp_path / "ledger.jsonl", config.cap_usd), TOKEN)
     with server.running():
         yield server
@@ -348,7 +352,7 @@ def test_the_relay_needs_the_provider_key(tmp_path: Path, monkeypatch: pytest.Mo
     route = Route(
         url="http://localhost:1/v1", model="m", key_env="TEST_PROVIDER_KEY", max_output_tokens=1
     )
-    config = RelayConfig(port=_free_port(), routes={"gpt-5": route})
+    config = RelayConfig(port=free_port(), routes={"gpt-5": route})
     with pytest.raises(ValueError, match="TEST_PROVIDER_KEY"):
         Relay(config, Ledger(tmp_path / "l.jsonl", 0), TOKEN)
 

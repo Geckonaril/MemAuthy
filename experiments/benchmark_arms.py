@@ -57,6 +57,7 @@ from memauthy.benchrun.launch import (  # noqa: E402
     relay_config,
     run_plan,
 )
+from memauthy.benchrun.pilot import chain_report, pilot_report, review_sheet  # noqa: E402
 from memauthy.benchrun.profile import campaign_profile  # noqa: E402
 from memauthy.benchrun.relay import (  # noqa: E402
     Ledger,
@@ -64,6 +65,7 @@ from memauthy.benchrun.relay import (  # noqa: E402
     RelayConfig,
     summarize_ledger,
 )
+from memauthy.cases import load_case  # noqa: E402
 from memauthy.config import ExperimentConfig, load_config  # noqa: E402
 from memauthy.eval.manifest import git_state  # noqa: E402
 
@@ -184,12 +186,12 @@ def budget_state(config: ExperimentConfig, plan: dict[str, Any], run_dir: Path) 
 
 def prepare_relay(relay: RelayConfig) -> None:
     """Checks before the worker starts, and a new client token that the worker inherits."""
-    unset = [r.key_env for r in relay.routes.values() if r.key_env and not os.getenv(r.key_env)]
-    if unset:
-        raise LaunchError(f"set the environment variables: {', '.join(sorted(set(unset)))}")
     with socket.socket() as probe:
         if probe.connect_ex(("127.0.0.1", relay.port)) == 0:
             raise LaunchError(f"port {relay.port} is in use, perhaps by another campaign's relay")
+    unset = [r.key_env for r in relay.routes.values() if r.key_env and not os.getenv(r.key_env)]
+    if unset:
+        raise LaunchError(f"set the environment variables: {', '.join(sorted(set(unset)))}")
     os.environ[AGENT_TOKEN_ENV] = os.environ[JUDGE_TOKEN_ENV] = secrets.token_hex(32)
 
 
@@ -315,6 +317,21 @@ def start(
         return {"started": True, "pid": proc.pid, "logs": str(logdir), "run_dir": str(run_dir)}
 
 
+def pilot_summary(plan: dict[str, Any], run_dir: Path, profile: dict[str, Any]) -> dict[str, Any]:
+    """Pilot report, plus a sheet with the written memory for reading (stays in ``runs/``)."""
+    agent = plan["benchmark_config"]["agent"]
+    dirs, reports = {}, []
+    for path in sorted((run_dir / "campaign" / "outputs").glob("*/chain_result.json")):
+        case_id = json.loads(path.read_text(encoding="utf-8"))["case_id"]
+        dirs[path.parent.name] = path.parent
+        reports.append(chain_report(path.parent, load_case(case_id, bench.data_root())))
+    sheet = run_dir / "memory_review.md"
+    sheet.write_text(review_sheet(dirs, reports, agent), encoding="utf-8")
+    print(f"written: {sheet}")
+    planned = len(plan["case_ids"]) * len(plan["replicates"])
+    return pilot_report(reports, planned, profile)
+
+
 def write_profile(plan: dict[str, Any], run_dir: Path) -> int:
     """Counts only (no transcript text) to ``results/<name>/summary.json`` (committed)."""
     launches = [
@@ -331,6 +348,9 @@ def write_profile(plan: dict[str, Any], run_dir: Path) -> int:
     }
     if "relay" in plan:
         summary["relay"] = summarize_ledger(ledger_path(run_dir))
+        summary["pilot"] = pilot = pilot_summary(plan, run_dir, profile)
+        shown = {k: v for k, v in pilot.items() if k != "chains"}
+        print(json.dumps(shown, indent=2))
         print(json.dumps(summary["relay"], indent=2))
     out = ROOT / "results" / plan["name"] / "summary.json"
     out.parent.mkdir(parents=True, exist_ok=True)

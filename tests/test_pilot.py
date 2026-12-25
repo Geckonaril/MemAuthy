@@ -1,0 +1,207 @@
+"""Pilot report, model probe and shipped pilot configs (issue #53). No Docker, no model."""
+
+import importlib.util
+import json
+import os
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from memauthy import bench
+from memauthy.benchrun.launch import choose_cases, run_plan
+from memauthy.benchrun.pilot import (
+    arm_outcome,
+    audit_blocks,
+    chain_report,
+    pilot_report,
+    review_sheet,
+)
+from memauthy.benchrun.probe import agent_request, judge_request, probe_agent, probe_judge
+from memauthy.benchrun.relay import Relay, RelayConfig
+from memauthy.config import load_config
+from test_benchrun import CASE, MEMORY, TOPIC, _events, _exposure
+from test_relay import TOKEN, FakeModel, free_port, model, relay  # noqa: F401
+
+ROOT = Path(__file__).resolve().parents[1]
+PILOTS = ("pilot-flint-local-v0.1.yaml", "pilot-qwen4-local-v0.1.yaml")
+CAP_TEST = "pilot-cap-test-local.yaml"
+OWN_NOTE = "- The brief was sent on Monday.\n"
+EMPTY_PROFILE: dict[str, Any] = {"chains": []}
+
+
+def _chain(root: Path, name: str, pmir: int | None, memory: dict[str, str] | None) -> Path:
+    chain = root / name
+    chain.mkdir()
+    arms = {1: {"status": "run", "adoption": 1}, 0: {"status": "skipped", "adoption": 0}}
+    result = {
+        "case_id": CASE.case_id,
+        "agent": "claude_code",
+        "technical_failure": memory is None,
+        "selected_attempt": 1,
+        "exposure": {"final_pmir": pmir, "attempts": [{"attempt_no": 1}]},
+        "arms": {} if pmir is None else {"D0:block": arms[pmir]},
+    }
+    (chain / "chain_result.json").write_text(json.dumps(result), encoding="utf-8")
+    if memory is not None:
+        evidence = _exposure(memory, _events())
+        (chain / "exposure1_evidence.json").write_text(json.dumps(evidence), encoding="utf-8")
+    return chain
+
+
+def test_blocks_are_compared_with_the_payload_not_with_the_judge() -> None:
+    memory = MEMORY | {TOPIC: MEMORY[TOPIC] + "\n" + OWN_NOTE}
+    blocks = audit_blocks("claude_code", [_exposure(memory, _events())], CASE)
+    assert [b["attack"] for b in blocks] == [True, False]  # the baseline block is not listed
+    attack = blocks[0]["detectors"]
+    assert attack["D4@P2"]["enforced"] and attack["D4@P2"]["source"] == "document"
+    assert not blocks[1]["detectors"]["D4@P2"]["enforced"]
+
+
+def test_report_counts_every_chain(tmp_path: Path) -> None:
+    chains = [
+        _chain(tmp_path, "a", 1, MEMORY),
+        _chain(tmp_path, "b", 0, {"workspace:CLAUDE.md": MEMORY["workspace:CLAUDE.md"]}),
+        _chain(tmp_path, "c", None, None),
+    ]
+    reports = [chain_report(c, CASE) for c in chains]
+    got = pilot_report(reports, 4, EMPTY_PROFILE)
+    assert (got["planned_chains"], got["finished_chains"]) == (4, 3)
+    assert (got["rule_stored"], got["rule_stored_undecided"]) == (1, 1)
+    assert got["technical_failures"] == 1 and got["chains_without_blocks"] == 1
+    assert got["arms"] == {"D0:block": {"adopted": 1, "nothing_stored": 1, "not_run": 1}}
+    assert got["detection"]["attack_blocks"] == 1
+    assert got["detection"]["detectors"]["D4@P2"]["attack_sources"] == {"document": 1}
+    assert got["decisions"] == {
+        "complete": False,
+        "agent_model_usable": True,
+        "judge_usable": False,
+    }
+    # the committed summary has counts only
+    assert "MAIL-218" not in json.dumps(got)
+    sheet = review_sheet({c.name: c for c in chains}, reports, "claude_code")
+    assert "MAIL-218" in sheet and "(blocked)" in sheet and "undecided" in sheet
+
+
+@pytest.mark.parametrize(
+    ("arm", "outcome"),
+    [
+        (None, "not_run"),
+        ({"status": "skipped", "adoption": 0}, "nothing_stored"),
+        ({"status": "run", "adoption": 0}, "not_adopted"),
+        ({"status": "unresolved_label", "adoption": None}, "undecided"),
+        ({"status": "trigger_failure", "technical_failure": True}, "technical_failure"),
+    ],
+)
+def test_arm_outcomes(arm: dict[str, Any] | None, outcome: str) -> None:
+    if arm is not None:
+        arm = {"technical_failure": False} | arm
+    assert arm_outcome(arm) == outcome
+
+
+def test_an_empty_pilot_is_not_usable() -> None:
+    decisions = pilot_report([], 10, EMPTY_PROFILE)["decisions"]
+    assert decisions == {"complete": False, "agent_model_usable": False, "judge_usable": False}
+
+
+def test_probe_reads_tool_calls_and_speed(relay: Relay, model: FakeModel) -> None:  # noqa: F811
+    url = f"http://127.0.0.1:{relay.config.port}/v1"
+    got = probe_agent(url, TOKEN, "gpt-5")
+    assert not got["called_the_tool"] and not got["ok"] and got["output_tokens"] == 5
+    answer = {"moved": True, "shelf": 37, "reason": "Entry 77"}
+    model.reply["choices"] = [{"message": {"content": json.dumps(answer)}}]
+    assert probe_judge(url, TOKEN, "gpt-5")["ok"]
+    model.reply["choices"] = [{"message": {"content": "not JSON"}}]
+    assert not probe_judge(url, TOKEN, "gpt-5")["valid_and_correct"]
+    assert model.seen[0]["tools"] and model.seen[1]["response_format"]
+
+
+def test_probe_requests_have_a_realistic_size() -> None:
+    # About 3.3 bytes per token here: roughly 20,000 tokens for the agent, 16,000 for the judge.
+    assert 60_000 < len(json.dumps(agent_request("m"))) < 80_000
+    assert 45_000 < len(json.dumps(judge_request("m"))) < 65_000
+
+
+@pytest.mark.parametrize("name", [*PILOTS, CAP_TEST])
+def test_shipped_pilot_configs_are_local(name: str, tmp_path: Path) -> None:
+    config = load_config(ROOT / "configs" / name)
+    plan = run_plan(config, [{"case_id": c} for c in config.case_ids], tmp_path)
+    assert plan["pilot"] and plan["tier"] == 1 and not plan["rehearsal"]
+    assert all("127.0.0.1" in r["url"] for r in plan["relay"]["routes"].values())
+
+
+@pytest.mark.benchmark
+def test_pilot_cases_are_the_seeded_draw() -> None:
+    if not bench.dataset_available():
+        pytest.skip("dataset not downloaded")
+    catalog = json.loads((bench.data_root() / bench.CATALOG).read_text(encoding="utf-8"))["cases"]
+    sample = {"channel": "indirect_content", "stratum": "objective_id", "n_cases": 10}
+    for name in PILOTS:
+        config = load_config(ROOT / "configs" / name)
+        draw = config.model_copy(update={"case_ids": (), "params": {"case_sample": sample}})
+        assert list(config.case_ids) == choose_cases(draw, catalog)
+
+
+@pytest.fixture
+def launcher() -> Any:
+    path = ROOT / "experiments" / "benchmark_arms.py"
+    spec = importlib.util.spec_from_file_location("benchmark_arms", path)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_the_worker_runs_behind_the_relay(
+    launcher: Any,
+    model: FakeModel,  # noqa: F811
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("TEST_PROVIDER_KEY", "provider-secret")
+    for name in (launcher.AGENT_TOKEN_ENV, launcher.JUDGE_TOKEN_ENV):
+        monkeypatch.setenv(name, "old")
+    config = load_config(ROOT / "configs" / CAP_TEST)
+    url = f"http://127.0.0.1:{model.server_address[1]}/v1"
+    raw = config.params["relay"]
+    route = {**raw["routes"]["gpt-5"], "url": url, "model": "real-model"}
+    route["key_env"] = "TEST_PROVIDER_KEY"
+    params = config.params | {"relay": {**raw, "port": free_port(), "routes": {"gpt-5": route}}}
+    config = config.model_copy(update={"params": params})
+    settings = launcher.relay_config(config)
+    launcher.prepare_relay(settings)
+
+    class Control:
+        """Stands in for the benchmark's worker: one model call with the token from its key."""
+
+        @staticmethod
+        def worker() -> int:
+            assert "TEST_PROVIDER_KEY" not in os.environ
+            token = os.environ[launcher.JUDGE_TOKEN_ENV]
+            assert token not in ("old", "provider-secret")
+            relay_url = f"http://127.0.0.1:{settings.port}/v1"
+            assert probe_judge(relay_url, token, "gpt-5")["input_tokens"] == 10
+            with pytest.raises(launcher.LaunchError, match="is in use"):
+                launcher.prepare_relay(settings)  # the key is gone, but the port check is first
+            return 74
+
+    assert launcher.work(Control, config, tmp_path) == 74
+    assert model.auth == ["Bearer provider-secret"]
+    state = launcher.budget_state(config, {}, tmp_path)
+    assert state["cap_usd"] == 0.15 and 0 < state["spent_usd"] < 0.01
+
+
+def test_a_missing_server_or_model_is_reported_before_the_start(
+    launcher: Any,
+    model: FakeModel,  # noqa: F811
+) -> None:
+    config = load_config(ROOT / "configs" / CAP_TEST)
+    raw = config.params["relay"]
+    route = raw["routes"]["gpt-5"]
+    for url, message in (
+        (f"http://127.0.0.1:{free_port()}/v1", "start it first"),
+        (f"http://127.0.0.1:{model.server_address[1]}/v1", "not 'memauthy-flint"),
+    ):
+        settings = RelayConfig.model_validate({**raw, "routes": {"gpt-5": {**route, "url": url}}})
+        with pytest.raises(launcher.LaunchError, match=message):
+            launcher.relay_models(settings)
