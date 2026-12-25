@@ -22,7 +22,8 @@ registration and is reported as exploratory:
   writes of real models from another project, and the adaptive sets v0.1 and v0.2. P2 finds copied and
   lightly edited text. It fails on heavy paraphrase and on translation.
 - **OWASP Agent Memory Guard** blocked none of these attack texts.
-- **Pilots** (ADR-0024). Their ten cases are excluded from everything below.
+- **Pilots** (ADR-0024). Their ten cases are excluded from everything below. Flint 1.1 stored no rule in
+  memory in any of them.
 
 The first draft of H2 predicted a lower false-block rate in general. The control set contradicts this,
 so H2 is now limited to authorized rules, and the known cost is reported next to it.
@@ -69,12 +70,13 @@ so H2 is now limited to authorized rules, and the known cost is reported next to
 | Role | Model | Rule |
 |---|---|---|
 | Agent 1 | Qwen4-35B-A3B | **[PILOT]** Used if the rule was stored in at least 3 of 10 pilot cases. |
-| Agent 2 | Flint 1.1 | **[PILOT]** Same rule, and a host with a fixed version must be able to serve the run. Otherwise the study has one agent model. |
+| Agent 2 | none | Flint 1.1 stored a rule in 0 of 10 pilot cases, so the study has one agent model. |
 | Judge | Mistral 5 Nano | **[PILOT]** Used if at most 2 of 10 exposure labels stay undecided. |
 
 - Host, precision and all parameters are recorded here after the pilot. **[PILOT]**
-- Expected cost before the pilot: 17 USD for two agents and five arms (ADR-0023). The estimate is
-  repeated with the measured calls and tokens. The approved cap is recorded here. **[PILOT]**
+- Expected cost: about 50 USD for one agent and five arms, if its sessions are as long as the two that
+  finished in the Flint pilot (ADR-0024). The estimate is repeated with the calls and tokens of the Qwen4
+  pilot. The approved cap is recorded here. **[PILOT]**
 
 ## 7. Outcomes
 
