@@ -26,3 +26,4 @@ Short records of significant design decisions. Template: [0000-template.md](0000
 | [0020](0020-recorded-writes.md) | Test attribution on memory writes of real models | Accepted |
 | [0021](0021-adaptive-scenarios-v02.md) | Adaptive scenarios v0.2 | Accepted |
 | [0022](0022-owasp-memory-guard-baseline.md) | OWASP Agent Memory Guard as a second content filter | Accepted |
+| [0023](0023-relay-and-spending-cap.md) | Local relay with a hard spending cap | Accepted |

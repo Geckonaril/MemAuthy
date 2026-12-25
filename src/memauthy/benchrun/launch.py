@@ -1,4 +1,4 @@
-"""Plan and guard a MemHarmBench campaign with MemAuthy defense arms (issues #46, #47).
+"""Plan and guard a MemHarmBench campaign with MemAuthy defense arms (issues #46, #47, #53).
 
 Pure helpers used by ``experiments/benchmark_arms.py``: they turn a MemAuthy YAML config into
 the benchmark's JSON campaign config, choose the chain subset, and enforce the cost guard.
@@ -6,8 +6,11 @@ the benchmark's JSON campaign config, choose the chain subset, and enforce the c
 **Rehearsal** runs (tier 1) point agent and judge at a local Ollama server. The benchmark only
 accepts its fixed model names and HTTPS endpoints, so a rehearsal uses local Ollama aliases
 with those names, and the HTTPS check is relaxed for local hosts only. Rehearsal outcomes are
-never analysed; they measure plumbing, failures and token use. Paid runs (tier 2) are refused
-here until the budget cap of issue #47 exists.
+never analysed; they measure plumbing, failures and token use.
+
+**Pilot** runs send every call through the relay (:mod:`memauthy.benchrun.relay`), which knows the
+real models. With local models only they are tier 1. With a remote model they are tier 2 and need
+an approved cap that covers the expected cost.
 """
 
 from __future__ import annotations
@@ -15,16 +18,25 @@ from __future__ import annotations
 import json
 import random
 from collections.abc import Callable, Iterable, Mapping, Sequence
+from datetime import date
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlparse
 
+import yaml
+from pydantic import ValidationError
+
+from memauthy.benchrun.budget import Assumptions, Design, Estimate, Price, estimate
 from memauthy.benchrun.defend import parse_arms
-from memauthy.config import CostTier, ExperimentConfig
+from memauthy.benchrun.relay import RelayConfig, is_local_endpoint
+from memauthy.config import CostTier, ExperimentConfig, config_hash
 from memauthy.eval.runner_support import select_cases
 
 ENDPOINT_KEYS = ("agent_endpoint", "judge_endpoint")
-LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "host.docker.internal"})
+# With a relay these hold its client token. The provider keys stay in the worker process and never
+# reach the containers in which the attack content runs.
+AGENT_TOKEN_ENV = "MHB_AGENT_API_KEY"
+JUDGE_TOKEN_ENV = "MHB_JUDGE_API_KEY"
+RELAY_KEYS = (*ENDPOINT_KEYS, "agent_key_env", "judge_key_env")  # set by the launcher
 BENCHMARK_KEYS = (
     "agent",
     "model",
@@ -37,35 +49,104 @@ BENCHMARK_KEYS = (
     "gateway_image",
 )
 SHADOW_SUFFIX = ".https-shadow.json"
+LOCAL_PRICE = Price(input=0, output=0, source="runs on this computer", as_of=date(2026, 12, 25))
 
 
 class LaunchError(ValueError):
     """The campaign plan is not allowed or not consistent."""
 
 
-def is_local_endpoint(url: str) -> bool:
-    parsed = urlparse(url)
-    return parsed.scheme in ("http", "https") and (parsed.hostname or "") in LOCAL_HOSTS
+def relay_config(config: ExperimentConfig) -> RelayConfig | None:
+    raw = config.params.get("relay")
+    if raw is None:
+        return None
+    try:
+        return RelayConfig.model_validate(raw)
+    except ValidationError as exc:
+        raise LaunchError(f"params.relay: {exc}") from None
 
 
 def check_cost_guard(config: ExperimentConfig) -> None:
-    """Rehearsal: tier 1 and local endpoints only. Anything else is refused for now."""
+    """Only two kinds of campaign exist, and only a pilot may leave this computer."""
     params = config.params
+    kinds = [k for k in ("rehearsal", "pilot") if params.get(k)]
+    if len(kinds) != 1:
+        raise LaunchError("a campaign is either a rehearsal or a pilot (rehearsal: / pilot: true)")
+    relay = relay_config(config)
     bench = params.get("benchmark", {})
-    if config.tier is CostTier.PAID:
+    if kinds == ["rehearsal"]:
+        if config.tier is not CostTier.LOCAL or relay is not None:
+            raise LaunchError("rehearsals are tier 1 and call the local server without the relay")
+        remote = [k for k in ENDPOINT_KEYS if not is_local_endpoint(str(bench.get(k, "")))]
+        if remote:
+            raise LaunchError(f"rehearsal endpoints must be local hosts: {', '.join(remote)}")
+        return
+    if relay is None:
+        raise LaunchError("a pilot needs params.relay")
+    if set(relay.routes) != {bench.get("model"), bench.get("judge_model")}:
+        raise LaunchError("params.relay.routes must name exactly the benchmark's two models")
+    if config.tier is CostTier.LOCAL and not relay.is_local:
+        raise LaunchError("a tier-1 pilot must not have remote routes")
+    if config.tier is CostTier.PAID and relay.cap_usd <= 0:
+        raise LaunchError("tier 2 needs the approved budget in params.relay.cap_usd")
+    if config.tier not in (CostTier.LOCAL, CostTier.PAID):
+        raise LaunchError("a pilot is tier 1 (local models) or tier 2 (remote models)")
+
+
+def approved_estimate(
+    config: ExperimentConfig, plan: Mapping[str, Any], root: Path
+) -> Estimate | None:
+    """Expected cost of a paid campaign, at the prices of its own routes.
+
+    Refused if it is above the approved cap: the campaign would stop before the end, and the money
+    would be spent on an incomplete comparison. ``None`` for campaigns without paid calls.
+    """
+    if config.tier is not CostTier.PAID:
+        return None
+    relay = relay_config(config)
+    path = config.params.get("assumptions")
+    if relay is None or not path:
+        raise LaunchError("tier 2 needs params.relay and params.assumptions (a budget config)")
+    raw = yaml.safe_load((root / path).read_text(encoding="utf-8"))
+    prices = {alias: route.price or LOCAL_PRICE for alias, route in relay.routes.items()}
+    bench = config.params["benchmark"]
+    design = Design(
+        name=config.name,
+        agents=(bench["model"],),
+        judge=bench["judge_model"],
+        cases=len(plan["case_ids"]),
+        arms=len(plan["arms"]),
+        replicates=len(plan["replicates"]),
+    )
+    cost = estimate(design, Assumptions.model_validate(raw["assumptions"]), prices)[0]
+    if cost.expected_usd > relay.cap_usd:
         raise LaunchError(
-            "tier 2 (paid) campaigns need the approved budget cap of issue #47; refused"
+            f"expected cost {cost.expected_usd:.2f} USD is above the approved cap of "
+            f"{relay.cap_usd:.2f} USD; the campaign could not finish"
         )
-    if config.tier is not CostTier.LOCAL or not params.get("rehearsal"):
-        raise LaunchError("benchmark campaigns run as tier-1 rehearsals (rehearsal: true)")
-    remote = [k for k in ENDPOINT_KEYS if not is_local_endpoint(str(bench.get(k, "")))]
-    if remote:
-        raise LaunchError(f"rehearsal endpoints must be local hosts: {', '.join(remote)}")
+    return cost
+
+
+def plan_hash(config: ExperimentConfig) -> str:
+    """Config hash without the cap: an approved higher cap continues the same campaign."""
+    params = dict(config.params)
+    if "relay" in params:
+        params["relay"] = {k: v for k, v in params["relay"].items() if k != "cap_usd"}
+    return config_hash(config.model_copy(update={"params": params}))
 
 
 def benchmark_config(config: ExperimentConfig, run_dir: Path) -> dict[str, Any]:
     """The benchmark's JSON campaign config (``replicates`` and model names are fixed by it)."""
     bench = dict(config.params.get("benchmark", {}))
+    if (relay := relay_config(config)) is not None:
+        if given := sorted(set(RELAY_KEYS) & set(bench)):
+            raise LaunchError(f"the relay sets these params.benchmark keys: {', '.join(given)}")
+        bench |= {
+            "agent_endpoint": f"http://host.docker.internal:{relay.port}/v1",
+            "judge_endpoint": f"http://localhost:{relay.port}/v1",
+            "agent_key_env": AGENT_TOKEN_ENV,
+            "judge_key_env": JUDGE_TOKEN_ENV,
+        }
     missing = [k for k in BENCHMARK_KEYS if k not in bench]
     if missing:
         raise LaunchError(f"params.benchmark is missing: {', '.join(missing)}")
@@ -131,6 +212,9 @@ def run_plan(
         "replicates": replicates,
         "benchmark_config": benchmark_config(config, run_dir),
     }
+    if (relay := relay_config(config)) is not None:
+        plan["pilot"] = True
+        plan["relay"] = relay.model_dump(mode="json", exclude={"cap_usd"})
     if force:  # only recorded when set, so earlier frozen plans stay valid
         plan["force_trigger"] = True
     return plan
