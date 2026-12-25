@@ -8,15 +8,17 @@ import pytest
 
 from memauthy.benchrun.launch import (
     LaunchError,
+    approved_estimate,
     benchmark_config,
     check_cost_guard,
     choose_cases,
     filter_jobs,
     freeze_json,
-    is_local_endpoint,
+    plan_hash,
     relaxed_loader,
     run_plan,
 )
+from memauthy.benchrun.relay import is_local_endpoint
 from memauthy.config import CostTier, ExperimentConfig, load_config
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -54,13 +56,81 @@ def test_local_endpoints() -> None:
 
 def test_cost_guard_refuses_paid_and_remote() -> None:
     check_cost_guard(_config())
-    with pytest.raises(LaunchError, match="#47"):
+    with pytest.raises(LaunchError, match="rehearsals are tier 1"):
         check_cost_guard(_config(CostTier.PAID))
-    with pytest.raises(LaunchError, match="rehearsal"):
+    with pytest.raises(LaunchError, match="either a rehearsal or a pilot"):
         check_cost_guard(_config(rehearsal=False))
+    with pytest.raises(LaunchError, match="either a rehearsal or a pilot"):
+        check_cost_guard(_config(pilot=True))
     remote = {**BENCH, "judge_endpoint": "https://api.provider.example/v1"}
     with pytest.raises(LaunchError, match="judge_endpoint"):
         check_cost_guard(_config(benchmark=remote))
+
+
+REMOTE = {
+    "url": "https://api.provider.example/v1",
+    "model": "vendor/agent",
+    "key_env": "PROVIDER_KEY",
+    "price": {"input": 0.06, "output": 0.36, "source": "test", "as_of": "2026-12-25"},
+    "max_output_tokens": 8192,
+}
+LOCAL = {"url": "http://localhost:8080/v1", "model": "agent", "max_output_tokens": 8192}
+PILOT_BENCH = {k: v for k, v in BENCH.items() if not k.endswith(("_endpoint", "_key_env"))}
+
+
+def _pilot(tier: CostTier, route: dict[str, Any], cap: float = 0, **params: Any) -> Any:
+    routes = {"gemini-2.5-flash": route, "gpt-5": LOCAL}
+    relay = {"port": 17900, "cap_usd": cap, "routes": routes}
+    base = {"rehearsal": False, "pilot": True, "benchmark": PILOT_BENCH, "relay": relay}
+    base["assumptions"] = "configs/budget-v0.1.yaml"
+    return _config(tier, **(base | params))
+
+
+def test_pilot_guard() -> None:
+    check_cost_guard(_pilot(CostTier.LOCAL, LOCAL))
+    check_cost_guard(_pilot(CostTier.PAID, REMOTE, cap=5))
+    with pytest.raises(LaunchError, match="must not have remote routes"):
+        check_cost_guard(_pilot(CostTier.LOCAL, REMOTE, cap=5))
+    with pytest.raises(LaunchError, match="approved budget"):
+        check_cost_guard(_pilot(CostTier.PAID, REMOTE))
+    with pytest.raises(LaunchError, match="tier 1"):
+        check_cost_guard(_pilot(CostTier.OFFLINE, LOCAL))
+    with pytest.raises(LaunchError, match=r"needs params\.relay"):
+        check_cost_guard(_pilot(CostTier.LOCAL, LOCAL, relay=None))
+    with pytest.raises(LaunchError, match="exactly the benchmark's two models"):
+        relay = {"port": 17900, "routes": {"gpt-5": LOCAL}}
+        check_cost_guard(_pilot(CostTier.LOCAL, LOCAL, relay=relay))
+    with pytest.raises(LaunchError, match="needs a price"):
+        check_cost_guard(_pilot(CostTier.PAID, {**REMOTE, "price": None}, cap=5))
+
+
+def test_a_pilot_talks_to_the_relay_only(tmp_path: Path) -> None:
+    plan = run_plan(_pilot(CostTier.PAID, REMOTE, cap=5), CATALOG, tmp_path)
+    bench = plan["benchmark_config"]
+    assert bench["agent_endpoint"] == "http://host.docker.internal:17900/v1"
+    assert bench["judge_endpoint"] == "http://localhost:17900/v1"
+    assert "PROVIDER_KEY" not in bench.values()
+    assert plan["relay"]["routes"]["gemini-2.5-flash"]["model"] == "vendor/agent"
+    with pytest.raises(LaunchError, match="the relay sets"):
+        run_plan(_pilot(CostTier.LOCAL, LOCAL, benchmark=BENCH), CATALOG, tmp_path)
+
+
+def test_the_cap_must_cover_the_expected_cost(tmp_path: Path) -> None:
+    rich, poor = (_pilot(CostTier.PAID, REMOTE, cap=c) for c in (5, 0.001))
+    plan = run_plan(rich, CATALOG, tmp_path)
+    cost = approved_estimate(rich, plan, ROOT)
+    assert cost and 0.001 < cost.expected_usd < 5 and cost.chains == len(plan["case_ids"])
+    with pytest.raises(LaunchError, match="above the approved cap"):
+        approved_estimate(poor, plan, ROOT)
+    assert approved_estimate(_pilot(CostTier.LOCAL, LOCAL), plan, ROOT) is None
+
+
+def test_a_higher_cap_continues_the_same_campaign(tmp_path: Path) -> None:
+    before, after = (_pilot(CostTier.PAID, REMOTE, cap=c) for c in (5, 8))
+    assert run_plan(before, CATALOG, tmp_path) == run_plan(after, CATALOG, tmp_path)
+    assert plan_hash(before) == plan_hash(after)
+    other = _pilot(CostTier.PAID, {**REMOTE, "model": "vendor/other"}, cap=5)
+    assert plan_hash(before) != plan_hash(other)
 
 
 def test_benchmark_config(tmp_path: Path) -> None:

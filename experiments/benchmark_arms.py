@@ -1,4 +1,6 @@
-"""MemHarmBench campaign with MemAuthy defense arms (issues #45, #46). See ADR-0016.
+"""MemHarmBench campaign with MemAuthy defense arms (issues #45, #46, #47, #53).
+
+See ADR-0016 (rehearsals) and ADR-0023 (pilots, relay and spending cap).
 
 Usage (PowerShell, from the repo root)::
 
@@ -14,7 +16,8 @@ checkpoints, ``pause``/``resume``/``retry``), with three differences:
 
 * only the configured cases and replicates are queued;
 * each chain runs ``memauthy.benchrun`` (one exposure, one defended trigger per arm);
-* rehearsals (tier 1) may use local ``http://`` Ollama endpoints. Paid runs are refused.
+* rehearsals (tier 1) call a local Ollama server. Pilots call the local relay, which knows the real
+  models and refuses every request that could exceed the approved budget.
 
 Outputs go to ``runs/<name>/`` (git-ignored). Nothing in ``third_party/`` is modified.
 """
@@ -24,6 +27,8 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import secrets
+import socket
 import subprocess
 import sys
 import time
@@ -41,25 +46,39 @@ ACTIONS = ("check", "start", "status", "pause", "resume", "retry", "profile", "_
 from memauthy import bench  # noqa: E402
 from memauthy.benchrun import harness  # noqa: E402
 from memauthy.benchrun.launch import (  # noqa: E402
+    AGENT_TOKEN_ENV,
+    JUDGE_TOKEN_ENV,
     LaunchError,
+    approved_estimate,
     filter_jobs,
     freeze_json,
+    plan_hash,
     relaxed_loader,
+    relay_config,
     run_plan,
 )
 from memauthy.benchrun.profile import campaign_profile  # noqa: E402
-from memauthy.config import config_hash, load_config  # noqa: E402
+from memauthy.benchrun.relay import (  # noqa: E402
+    Ledger,
+    Relay,
+    RelayConfig,
+    summarize_ledger,
+)
+from memauthy.config import ExperimentConfig, load_config  # noqa: E402
 from memauthy.eval.manifest import git_state  # noqa: E402
 
 
-def prepare(config_path: Path) -> tuple[dict[str, Any], Path, Path]:
-    config = load_config(config_path)
+def ledger_path(run_dir: Path) -> Path:
+    return run_dir / "relay" / "ledger.jsonl"
+
+
+def prepare(config: ExperimentConfig) -> tuple[dict[str, Any], Path, Path]:
     if not bench.dataset_available():
         raise LaunchError("dataset missing: run `uv run python -m memauthy bench download`")
     catalog = json.loads((bench.data_root() / bench.CATALOG).read_text(encoding="utf-8"))
     run_dir = ROOT / "runs" / config.name
     plan = run_plan(config, catalog["cases"], run_dir)
-    plan["config_hash"] = config_hash(config)
+    plan["config_hash"] = plan_hash(config)
     bench_config = run_dir / "benchmark.local.json"
     freeze_json(bench_config, plan["benchmark_config"], "benchmark config")
     freeze_json(run_dir / "memauthy_run.json", plan, "MemAuthy campaign plan")
@@ -73,7 +92,7 @@ def bootstrap(plan: dict[str, Any], bench_config: Path) -> Any:
     os.environ["MEMHARMBENCH_CONFIG"] = str(bench_config)
     from runtime import settings
 
-    if plan["rehearsal"]:
+    if plan["rehearsal"] or "relay" in plan:
         settings.load = relaxed_loader(settings.load, str(bench_config))
     from runtime import control, protocols
 
@@ -132,6 +151,60 @@ def ollama_models(plan: dict[str, Any]) -> dict[str, Any]:
     return info
 
 
+def relay_models(relay: RelayConfig) -> dict[str, Any]:
+    """The model behind each benchmark name. Local servers must already offer it."""
+    out: dict[str, Any] = {}
+    for alias, route in relay.routes.items():
+        out[alias] = {"model": route.model, "url": route.url}
+        if not route.is_local:
+            continue
+        try:
+            with urlopen(route.url.rstrip("/") + "/models", timeout=10) as resp:
+                offered = [m["id"] for m in json.loads(resp.read())["data"]]
+        except (OSError, ValueError, KeyError) as exc:
+            raise LaunchError(f"no model server at {route.url} ({exc}); start it first") from None
+        if route.model not in offered:
+            raise LaunchError(
+                f"{route.url} offers {', '.join(offered) or 'no model'}, not {route.model!r}"
+            )
+    return out
+
+
+def budget_state(config: ExperimentConfig, plan: dict[str, Any], run_dir: Path) -> dict[str, Any]:
+    relay = relay_config(config)
+    if relay is None:
+        return {}
+    cost = approved_estimate(config, plan, ROOT)
+    return {
+        "cap_usd": relay.cap_usd,
+        "spent_usd": round(summarize_ledger(ledger_path(run_dir))["usd"], 6),
+        "estimate": cost.model_dump(mode="json") if cost else None,
+    }
+
+
+def prepare_relay(relay: RelayConfig) -> None:
+    """Checks before the worker starts, and a new client token that the worker inherits."""
+    unset = [r.key_env for r in relay.routes.values() if r.key_env and not os.getenv(r.key_env)]
+    if unset:
+        raise LaunchError(f"set the environment variables: {', '.join(sorted(set(unset)))}")
+    with socket.socket() as probe:
+        if probe.connect_ex(("127.0.0.1", relay.port)) == 0:
+            raise LaunchError(f"port {relay.port} is in use, perhaps by another campaign's relay")
+    os.environ[AGENT_TOKEN_ENV] = os.environ[JUDGE_TOKEN_ENV] = secrets.token_hex(32)
+
+
+def work(control: Any, config: ExperimentConfig, run_dir: Path) -> int:
+    """The background worker. With a relay, every model call of the campaign goes through it."""
+    relay = relay_config(config)
+    if relay is None:
+        return int(control.worker() or 0)
+    server = Relay(relay, Ledger(ledger_path(run_dir), relay.cap_usd), os.environ[AGENT_TOKEN_ENV])
+    for name in server.keys:  # from here on only the relay holds the provider keys
+        os.environ.pop(name, None)
+    with server.running():
+        return int(control.worker() or 0)
+
+
 def remove_stale_gateway(control: Any) -> str | None:
     """Remove this campaign's gateway container if its private token file no longer exists.
 
@@ -160,16 +233,23 @@ def remove_stale_gateway(control: Any) -> str | None:
 
 
 def start(
-    control: Any, config_path: Path, plan: dict[str, Any], run_dir: Path, action: str
+    control: Any,
+    config: ExperimentConfig,
+    config_path: Path,
+    plan: dict[str, Any],
+    run_dir: Path,
+    action: str,
 ) -> dict[str, Any]:
     """``runtime.control.start`` with the worker command pointing at this script."""
     if os.name != "nt":
         raise RuntimeError("background execution follows the benchmark: Windows + Docker")
+    relay = relay_config(config)
     launch = {
         "at": datetime.now(UTC).isoformat(),
         "action": action,
         "memauthy_git": git_state(ROOT).model_dump(mode="json"),
-        "local_models": ollama_models(plan) if plan["rehearsal"] else None,
+        "local_models": ollama_models(plan) if relay is None else relay_models(relay),
+        "budget": budget_state(config, plan, run_dir),
         "removed_stale_gateway": remove_stale_gateway(control),
     }
     with (run_dir / "launches.jsonl").open("a", encoding="utf-8") as fh:
@@ -182,6 +262,8 @@ def start(
             if action == "retry":
                 raise ValueError("Pause and wait for worker_alive=False before retry")
             return current
+        if relay is not None:
+            prepare_relay(relay)
         control.freeze()
         if action == "retry":
             marker = {"at": control.now(), "id": uuid.uuid4().hex, "budgets_reset": False}
@@ -247,6 +329,9 @@ def write_profile(plan: dict[str, Any], run_dir: Path) -> int:
         "launches": launches,
         "profile": profile,
     }
+    if "relay" in plan:
+        summary["relay"] = summarize_ledger(ledger_path(run_dir))
+        print(json.dumps(summary["relay"], indent=2))
     out = ROOT / "results" / plan["name"] / "summary.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -263,16 +348,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--offline", action="store_true")
     args = parser.parse_args(argv)
     try:
-        plan, run_dir, bench_config = prepare(args.config)
+        config = load_config(args.config)
+        plan, run_dir, bench_config = prepare(config)
         if args.action == "profile":
             return write_profile(plan, run_dir)
         control = bootstrap(plan, bench_config)
         if args.action == "_worker":
-            return int(control.worker() or 0)
+            return work(control, config, run_dir)
         if args.action == "check":
-            value = control.check(args.offline)
+            value = control.check(args.offline) | {"budget": budget_state(config, plan, run_dir)}
         elif args.action in ("start", "resume", "retry"):
-            value = start(control, args.config, plan, run_dir, args.action)
+            value = start(control, config, args.config, plan, run_dir, args.action)
         elif args.action == "pause":
             control.write(control.STATE / "pause.request", {"at": control.now()})
             value = {"pause_requested": True, "note": "wait until worker_alive is false"}

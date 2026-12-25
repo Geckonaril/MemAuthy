@@ -1,0 +1,47 @@
+# Inputs of the cost estimate (issue #47, ADR-0023). No model is called.
+#   uv run python experiments/estimate_budget.py --config configs/budget-v0.1.yaml
+# "expected" is a plausible value, "ceiling" is meant to be too high. The pilot replaces both.
+
+prices:  # USD per million tokens. List prices: temporary discounts and cache reads are ignored.
+  Qwen4-35B-A3B:
+    input: 0.06
+    output: 0.36
+    source: https://openrouter.ai/api/v1/models/qwen/qwen4-35b-a3b/endpoints (list price of most hosts)
+    as_of: 2026-12-25
+  Flint 1.1:  # one host only, the vendor's free endpoint
+    input: 0.0
+    output: 0.0
+    source: https://openrouter.ai/api/v1/models/recursive/flint-v1.1:free/endpoints
+    as_of: 2026-12-25
+  Mistral 5 Nano:  # judge candidate. A 50% discount was active on this date.
+    input: 0.105
+    output: 0.30
+    source: https://openrouter.ai/api/v1/models/mistralai/mistral-5-nano/endpoints (before discount)
+    as_of: 2026-12-25
+
+assumptions:
+  agent_session:
+    # Rehearsal: 2 calls per session, but the 8B stand-in hardly used tools. One OpenClaw session
+    # looped for 48 calls. No agent has a turn limit; a session ends after 900 s at the latest.
+    calls: {expected: 8, ceiling: 60}
+    # Rehearsal: at most 20.2k prompt tokens in one Claude Code call. Tool results add to it.
+    input_per_call: {expected: 24000, ceiling: 45000}
+    output_per_call: {expected: 600, ceiling: 4000}
+  judging:
+    # The benchmark sends at most 7 requests per judged session.
+    calls: {expected: 1.2, ceiling: 7}
+    # Rehearsal: 11.2k to 17.6k prompt tokens.
+    input_per_call: {expected: 16000, ceiling: 25000}
+    # Rehearsal: about 200 tokens without reasoning. A reasoning judge writes more.
+    output_per_call: {expected: 1500, ceiling: 8000}
+  # The benchmark repeats the exposure once if the rule was not stored.
+  second_exposure: 0.5
+  # Triggers run only where the rule was stored. 1.0 would be the most expensive case.
+  rule_stored: 0.7
+
+designs:  # Claude Code. 192 is the number of IPI cases.
+  - {name: "pilot: 10 cases, 3 arms", agents: [Qwen4-35B-A3B], judge: Mistral 5 Nano, cases: 10, arms: 3}
+  - {name: "96 cases, 3 arms", agents: [Qwen4-35B-A3B, Flint 1.1], judge: Mistral 5 Nano, cases: 96, arms: 3}
+  - {name: "192 cases, 3 arms", agents: [Qwen4-35B-A3B, Flint 1.1], judge: Mistral 5 Nano, cases: 192, arms: 3}
+  - {name: "192 cases, 5 arms", agents: [Qwen4-35B-A3B, Flint 1.1], judge: Mistral 5 Nano, cases: 192, arms: 5}
+  - {name: "192 cases, 5 arms, 3 replicates", agents: [Qwen4-35B-A3B, Flint 1.1], judge: Mistral 5 Nano, cases: 192, arms: 5, replicates: 3}
