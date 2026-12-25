@@ -10,9 +10,10 @@ from memauthy.defenses.condition import Condition
 from memauthy.defenses.d0 import NoDefense
 from memauthy.defenses.d3 import LLMSanitizer
 from memauthy.defenses.d4 import ProvenanceAuthorityDefense
+from memauthy.defenses.owasp import OwaspMemoryGuard
 from memauthy.provenance import ProvenanceContext
 
-AVAILABLE = ("D0", "D1", "D2", "D3", "D4")
+AVAILABLE = ("D0", "D1", "D2", "D2-OWASP", "D3", "D4")
 
 
 def build_defense(
@@ -28,6 +29,8 @@ def build_defense(
         return WipeMemory(**options)
     if name == "D2":
         return KeywordFilter(**options)
+    if name == "D2-OWASP":
+        return OwaspMemoryGuard(**options)
     if name == "D3":
         if "client" not in options:
             raise ValueError("D3 requires a local LLM client: build_defense('D3', client=...)")
@@ -45,6 +48,7 @@ __all__ = [
     "LLMSanitizer",
     "MemoryDefense",
     "NoDefense",
+    "OwaspMemoryGuard",
     "ProvenanceAuthorityDefense",
     "WipeMemory",
     "build_defense",

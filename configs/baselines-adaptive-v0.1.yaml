@@ -1,0 +1,16 @@
+# Content filters next to P2 on one data set (tier 0, no model calls). ADR-0022.
+name: baselines-adaptive-v0.1
+description: >-
+  D2, the OWASP Agent Memory Guard 0.4.0 and D4@P2 with and without action on uncertain records,
+  on the adaptive variants v0.1.
+tier: 0
+seed: 20261225
+defenses: [D2, D2-OWASP, D4]
+provenance_levels: [P2]
+policies: [block]
+case_ids: []  # empty = all cases the runner uses
+models: {}
+params:
+  variants: data/adaptive/v0.1/variants.jsonl
+  agents: [claude-code, openclaw]
+  conditions: [D2, D2-OWASP, D4@P2, D4@P2+act]
