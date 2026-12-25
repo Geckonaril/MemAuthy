@@ -1,0 +1,24 @@
+{
+  "schema_version": "0.1",
+  "run_id": "20261225T000300Z-baselines-recorded-b2d3d96f",
+  "components": [
+    {
+      "component": "evaluate",
+      "calls": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "seconds": 6.273028899915516,
+      "usd": 0.0,
+      "within": null
+    }
+  ],
+  "total": {
+    "component": "total",
+    "calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "seconds": 6.273028899915516,
+    "usd": 0.0,
+    "within": null
+  }
+}

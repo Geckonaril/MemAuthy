@@ -7,6 +7,18 @@ resolution-markers = [
 ]
 
 [[package]]
+name = "agent-memory-guard"
+version = "0.4.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "pyyaml" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/ec/31/7e509f0f08a1b5cddfe24a9893d23f013b42c7c922446b10fbb41a16ead0/agent_memory_guard-0.4.0.tar.gz", hash = "sha256:802f84dbc12fa80d31c207f482b92131719901ea034b90b35fc34e37f7cbbb95", size = 176153, upload-time = "2026-10-28T17:55:32.336Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/8e/2b/2e04895836683c691392a0964dd7944f6b5cf9b99bf3ae80b2b479165c22/agent_memory_guard-0.4.0-py3-none-any.whl", hash = "sha256:9835f6ca35a469386b3dc877b39fc9b08999c2577ca16598446226c48499372f", size = 146446, upload-time = "2026-10-28T17:55:30.593Z" },
+]
+
+[[package]]
 name = "annotated-doc"
 version = "0.0.7"
 source = { registry = "https://pypi.org/simple" }
@@ -376,7 +388,7 @@ wheels = [
 name = "memauthy"
 version = "0.1.0.dev0"
 source = { editable = "." }
-default-groups = ["bench", "dev"]
+default-groups = ["baselines", "bench", "dev"]
 dependencies = [
     { name = "pydantic" },
     { name = "pyyaml" },
@@ -384,6 +396,9 @@ dependencies = [
 ]
 
 [package.dev-dependencies]
+baselines = [
+    { name = "agent-memory-guard" },
+]
 bench = [
     { name = "memharmbench" },
 ]
@@ -403,6 +418,7 @@ requires-dist = [
 ]
 
 [package.metadata.requires-dev]
+baselines = [{ name = "agent-memory-guard", specifier = "==0.4.0" }]
 bench = [{ name = "memharmbench", editable = "third_party/MemHarmBench" }]
 dev = [
     { name = "mypy", specifier = ">=2.5.0" },

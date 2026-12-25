@@ -29,9 +29,13 @@ dev = [
 bench = [
     "memharmbench",
 ]
+# Published guards used as comparison (ADR-0022). Not needed to run MemAuthy itself.
+baselines = [
+    "agent-memory-guard==0.4.0",
+]
 
 [tool.uv]
-default-groups = ["dev", "bench"]
+default-groups = ["dev", "bench", "baselines"]
 
 [tool.uv.sources]
 memharmbench = { path = "third_party/MemHarmBench", editable = true }

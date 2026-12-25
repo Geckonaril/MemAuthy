@@ -25,3 +25,4 @@ Short records of significant design decisions. Template: [0000-template.md](0000
 | [0019](0019-quality-gates.md) | Quality gates and module boundaries | Accepted |
 | [0020](0020-recorded-writes.md) | Test attribution on memory writes of real models | Accepted |
 | [0021](0021-adaptive-scenarios-v02.md) | Adaptive scenarios v0.2 | Accepted |
+| [0022](0022-owasp-memory-guard-baseline.md) | OWASP Agent Memory Guard as a second content filter | Accepted |
