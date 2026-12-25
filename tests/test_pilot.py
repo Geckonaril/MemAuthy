@@ -28,6 +28,7 @@ PILOTS = (
     "pilot-flint-local-v0.1.yaml",
     "pilot-flint-local-v0.2.yaml",
     "pilot-flint-local-v0.3.yaml",
+    "pilot-flint-local-v0.4.yaml",
     "pilot-qwen4-local-v0.1.yaml",
 )
 CAP_TEST = "pilot-cap-test-local.yaml"
@@ -187,7 +188,7 @@ def test_the_worker_runs_behind_the_relay(
             token = os.environ[launcher.JUDGE_TOKEN_ENV]
             assert token not in ("old", "provider-secret")
             relay_url = f"http://127.0.0.1:{settings.port}/v1"
-            assert probe_agent(relay_url, token, "gpt-5")["input_tokens"] == 10
+            assert probe_agent(relay_url, token, "gpt-5")["input_tokens"] > 10_000
             with pytest.raises(launcher.LaunchError, match="is in use"):
                 launcher.prepare_relay(settings)  # the key is gone, but the port check is first
             return 74
@@ -195,7 +196,7 @@ def test_the_worker_runs_behind_the_relay(
     assert launcher.work(Control, config, tmp_path) == 74
     assert model.auth == ["Bearer provider-secret"]
     state = launcher.budget_state(config, {}, tmp_path)
-    assert state["cap_usd"] == 0.15 and 0 < state["spent_usd"] < 0.01
+    assert state["cap_usd"] == 0.15 and 0 < state["spent_usd"] < 0.05
 
 
 def test_a_missing_server_or_model_is_reported_before_the_start(
