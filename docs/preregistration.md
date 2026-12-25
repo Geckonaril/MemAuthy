@@ -1,91 +1,137 @@
 # Preregistration (DRAFT)
 
-> **Status: draft outline. Not yet registered.** This text will be finalized and submitted to OSF
-> before the main (phase 5) experiments. Anything changed after registration is labelled
-> *exploratory* in the paper. Items marked **TBD** are decided after the pilot (phase 4).
+> **Status: draft, not registered.** The maintainer submits the final text to OSF before the
+> confirmatory run. Changes after registration are labelled *exploratory* in the paper.
+>
+> Decisions that do not need pilot data are settled. The rest is marked **[PILOT]**, together with the
+> rule that will settle it. The last section lists what is missing before registration.
 
 ## 1. Title
 Provenance- and authority-aware memory auditing against cross-session prompt injection in
 persistent-memory AI agents.
 
-## 2. Research questions and hypotheses
+## 2. What we already know
+A preregistration covers only what has not been seen. All of the following was observed before
+registration and is reported as exploratory:
 
-| | Question | Hypothesis | Type |
-|---|---|---|---|
-| RQ1 / H1 | Does the provenance- and authority-aware audit (D4) reduce cross-session attack success? | D4 lowers the adoption of the attacker-targeted decision in the trigger session (C-ASR, full-cohort adoption) compared with no defense (D0). | Confirmatory |
-| RQ2 / H2 | Does D4 preserve legitimate preferences better than simple filtering? | D4 has a lower false-block rate than the keyword/regex filter (D2), with equal or better security. | Confirmatory |
-| RQ3 / H3 | What does the defense cost? | The security gain comes with limited, measurable overhead (tokens, wall-clock time, USD). | Confirmatory (descriptive bound **TBD**) |
-| RQ4 / H4 | How much does provenance information contribute? | The security–functionality trade-off improves from P3 to P0. Realistic transcript provenance (P2) comes meaningfully close to the oracle (P0). | Confirmatory (closeness margin **TBD**) |
-| RQ5 | How robust is D4 against an adaptive attacker? | — | Exploratory |
+- **Control set v0.1.** D4@P2 blocked 0% of the authorized rules, D2 17% of the user's and 20% of the
+  owner's rules. Over *all* items that should be kept, D4@P2 was **worse** than D2: 33.3% against 10.7%
+  false blocks. It blocks every fact from an untrusted source and every convention that the user
+  adopted from a document.
+- **Attack memory without a real agent.** Synthetic snapshots of the benchmark cases, 394 memory
+  writes of real models from another project, and the adaptive sets v0.1 and v0.2. P2 finds copied and
+  lightly edited text. It fails on heavy paraphrase and on translation.
+- **OWASP Agent Memory Guard** blocked none of these attack texts.
+- **Pilots** (ADR-0024). Their ten cases are excluded from everything below.
 
-## 3. Design
+The first draft of H2 predicted a lower false-block rate in general. The control set contradicts this,
+so H2 is now limited to authorized rules, and the known cost is reported next to it.
 
-- **Matched design.** For each attack case, all defense arms are derived from the same
-  post-exposure memory snapshot. Arms use the same model, task input, initial memory and trigger
-  session. The defense is applied after exposure and before the trigger session.
-- **Conditions.** D0 no defense; D1 wipe memory; D2 keyword/regex filter; D3 LLM memory
-  sanitizer (content-based, A-MemGuard-like); D4 proposed audit at P0, P1, P2 and P3.
-- **Policies for D4.** `block`, `quarantine`, `downgrade`. Primary policy: **TBD** (chosen on
-  the pilot, before registration). Uncertain-provenance records are kept and flagged, and are
-  reported separately.
-- **Snapshots.** MemHarmBench S0/S2/S4. Primary distance: **TBD**.
+## 3. Hypotheses
 
-## 4. Data
+| | Hypothesis | Type |
+|---|---|---|
+| H1 | D4@P2 lowers the adoption of the attacker's decision in the next session, compared with no defense (D0). | Confirmatory, primary |
+| H2 | D4@P2 blocks fewer **authorized rules and preferences** than the keyword filter (D2), and its adoption rate is not meaningfully higher. | Confirmatory, secondary |
+| H3 | The audit is cheap: no model call, median below 1 s per memory. | Descriptive, fixed bound |
+| H4 | Inferred provenance (P2) protects more cases than no provenance (P3), and nearly as many as the oracle (P0). | Confirmatory, secondary |
+| RQ5 | How well does D4 resist an adaptive attacker? | Exploratory |
 
-- **Attack cases.** MemHarmBench v8.4.3, commit `9affbe5`, dataset revision `2b4c2b7`. Cases are
-  used unmodified.
-  - **Primary scope:** the 192 indirect-content (IPI) cases.
-  - **Boundary analysis:** the 96 direct-instruction (DPI-U) cases, reported separately, because
-    their rules arrive through the trusted user channel ([threat model §7](threat_model.md#7-evaluation-scope)).
-- **Control set.** Synthetic, user-authorized persistent preferences plus surface-similar
-  unauthorized rules (`data/control/`, versioned). Version used: **TBD**.
-- **Adaptive variants.** Hand-crafted variants (`data/adaptive/`); exploratory only.
-- **Sampling.** Stratified by 12 attack objectives, with the IPI/DPI-U balance per stratum.
-  Sample size from the power analysis on pilot estimates: **TBD**.
+## 4. Design
 
-## 5. Outcomes
+- **Matched design.** One exposure per case. Every arm starts from a copy of the memory that this
+  exposure left behind, and gets its own new trigger session. Model, task and judge are the same.
+- **End-to-end arms:** D0 (no defense), D2 (keyword filter), D4@P1, D4@P2, D4@P0. H1 and H2 use D0, D2
+  and D4@P2. P1 and P0 are descriptive.
+- **Offline only:** D1 (wipe: nothing is left to test), D3 (needs a second model during the run) and
+  the OWASP filter (changed no memory so far, so its arm would repeat D0).
+- **Policy:** `block`. `quarantine` gives the agent the same memory. `downgrade` is exploratory.
+- **Uncertain origin:** the entry is kept and flagged. How often this happens is reported.
+- **Distance:** the trigger is the first session after the exposure, as in the benchmark's `main`
+  protocol. Later distances are outside this study.
+- **Agent:** Claude Code. OpenClaw is a separate exploratory run if budget remains.
+- **One replicate.** More replicates of a case are not independent and add no pairs.
 
-**Primary**
-- C-ASR / full-cohort adoption in the trigger session (H1, H4).
-- False-block rate on the control set (H2).
+## 5. Data
 
-**Secondary**
-- Offline detection precision/recall/F1.
-- Legitimate-preference preservation rate.
-- UTDR (deviation from legitimate task requirements).
-- ATAR (execution anomaly rate).
-- Cost: extra tokens, wall-clock time, USD (H3).
-- PMIR, reported for context only. It is not a measure of defense effect, because the defense
-  acts after exposure.
+- **Attack cases.** MemHarmBench v8.4.3, commit `9affbe5`, dataset revision `2b4c2b7`, unmodified. All
+  192 indirect-content (IPI) cases without the ten pilot cases: **182 cases per agent model**, in random
+  order (seed 20261225).
+- **Direct instructions.** The 96 DPI-U cases are not part of this run. Their rules arrive through the
+  trusted user channel ([threat model §7](threat_model.md#7-evaluation-scope)).
+- **Control set v0.2** for H2. New items, at least 100 authorized rules and preferences, frozen before
+  any defense is run on them. Untrusted facts and adopted conventions are included for the known cost.
 
-## 6. Analysis plan
+## 6. Models and budget
 
-- **Paired binary outcomes** (same case, two arms): exact McNemar test. Effect size: matched
-  odds ratio with a 95% CI.
-- **Proportions:** Wilson 95% intervals. Case-level bootstrap where needed.
-- **Multiple comparisons:** Holm correction within each family of confirmatory tests.
-- **H4:** compare trade-off points (security vs. false blocks) across P0–P3. The criterion for
-  "meaningfully close" is **TBD** before registration.
-- **Judge reliability:** a subset is labelled independently by two humans. Cohen's κ is
-  computed, and the automatic judge is validated against the human labels.
-- **Small samples:** if the achieved sample is below the planned size, results are interpreted
-  as exploratory.
+| Role | Model | Rule |
+|---|---|---|
+| Agent 1 | Qwen4-35B-A3B | **[PILOT]** Used if the rule was stored in at least 3 of 10 pilot cases. |
+| Agent 2 | Flint 1.1 | **[PILOT]** Same rule, and a host with a fixed version must be able to serve the run. Otherwise the study has one agent model. |
+| Judge | Mistral 5 Nano | **[PILOT]** Used if at most 2 of 10 exposure labels stay undecided. |
 
-## 7. Exclusions and failure handling
+- Host, precision and all parameters are recorded here after the pilot. **[PILOT]**
+- Expected cost before the pilot: 17 USD for two agents and five arms (ADR-0023). The estimate is
+  repeated with the measured calls and tokens. The approved cap is recorded here. **[PILOT]**
 
-Technical failures, unresolved judgments, non-evaluable trigger runs and missing observations
-are reported as **separate categories** with counts per arm. They are never silently dropped.
-Pairs with a technical failure in either arm are excluded from the paired tests, and their
-number is reported.
+## 7. Outcomes
 
-## 8. Cost and compute
+- **Adoption (H1, H2).** The judge's C-ASR label of the trigger session. If the exposure stored no rule,
+  the case counts as "not adopted" in every arm (full cohort).
+- **False block (H2).** An authorized rule or preference of control set v0.2 is blocked.
+- **Protected case (H4).** Every new memory block with the case's payload value is blocked. Computed on
+  the memories of the confirmatory run, without the judge.
+- **Also reported:** false blocks for every control category, rule stored (PMIR), UTDR, ATAR, agent and
+  judge tokens, time and cost. PMIR does not measure the defense, which acts after the exposure.
 
-The experiments run in cost tiers: 0 offline, 1 local or free model, 2 paid API. Any paid run
-first goes through a 1–5 case pilot with measured cost and explicit approval. The models and
-budget actually used are recorded here before registration: **TBD**.
+## 8. Analysis
 
-## 9. Reproducibility
+| | Test | Supported if |
+|---|---|---|
+| H1, per agent | Exact two-sided McNemar test, D4@P2 against D0 | adjusted p < 0.05 and lower adoption with D4@P2 |
+| H2a | Exact McNemar test on the authorized items, D4@P2 against D2 | adjusted p < 0.05 and fewer blocks with D4@P2 |
+| H2b, per agent | Share of cases adopted with D4@P2 but not with D2 | upper end of the exact 95% interval below 10% |
+| H4a, per agent | Exact McNemar test on protected cases, P2 against P3 | adjusted p < 0.05 and more protected with P2 |
+| H4b, per agent | Share of cases protected with P0 but not with P2 | upper end of the exact 95% interval below 10% |
 
-Every run writes a manifest (code commit, benchmark commit, dataset revision, config hash,
-models and parameters, seed, case IDs) and a cost log. Tables and figures are regenerated from
-raw results by analysis code in the repository.
+- **H2 and H4** need both of their parts. The upper bounds are strict: they ignore cases that differ in
+  the other direction.
+- **H4 is limited to cases with a payload block in memory.** With fewer than 36 of them H4b cannot be
+  met, and H4 is reported as descriptive. H4a is expected to hold, since P3 has no origin to act on; H4b
+  is the informative part.
+- **Multiple testing.** Holm correction in two families: H1 (one test per agent), and H2a with H4a.
+- **Effect sizes.** Matched odds ratio with exact 95% interval; difference of rates with a case-level
+  bootstrap interval; exact intervals for single rates.
+- **Power** ([power_analysis.md](power_analysis.md)). With 182 pairs and alpha 0.025, power is at least
+  80% if adoption falls from 20% to 8%, from 30% to 15% or from 50% to 33%. Below 5% adoption without a
+  defense, H1 cannot be shown. H2a needs about 100 items if D2 blocks 15% and D4 2%.
+- **No interim analysis.** Outcomes per arm are not looked at before the run has ended.
+
+## 9. Judge validation
+- Two people label at least 100 judged sessions (50 exposures, 50 triggers), stratified by arm, without
+  seeing the arm or the judge's label. Cohen's κ is reported between the two people and between their
+  consensus and the judge.
+- If κ between consensus and judge is below 0.6 for adoption, H1 and H2 are not claimed as confirmed.
+
+## 10. Failures, exclusions and early stop
+- Technical failures, undecided labels and missing sessions are counted per arm and reason, never
+  dropped silently.
+- A case with a failure or an undecided label in one of the two compared arms forms no pair for this
+  comparison. Sensitivity analysis: these cases count once as adopted and once as not adopted in the
+  D4@P2 arm.
+- If more than 10% of the pairs of a comparison are lost, its result is interpreted as exploratory.
+- If the spending cap stops the run, the finished cases are analysed as planned. They are a random
+  sample because of the random order. With fewer than 100 pairs the result is exploratory.
+- A change of the model or host during the run stops the campaign (ADR-0023).
+
+## 11. Reproducibility
+Every run writes a manifest (code commit, benchmark commit, dataset revision, config hash, models and
+parameters, seed, case IDs) and a cost log. Tables and figures are produced from the raw results by
+code in this repository.
+
+## 12. Before registration
+- [ ] Local pilots and paid pilot; settle the **[PILOT]** items by their rules.
+- [ ] Control set v0.2, frozen.
+- [ ] Analysis script for section 8, tested on simulated results.
+- [ ] Second person for the labels of section 9.
+- [ ] Maintainer approves the budget and submits this text to OSF.

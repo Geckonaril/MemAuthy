@@ -157,6 +157,23 @@ def test_case_choice() -> None:
         choose_cases(ExperimentConfig(name="r", tier=1, seed=1, case_ids=("x",)), CATALOG)
 
 
+def test_all_cases_in_random_order_without_the_pilot_cases() -> None:
+    sample = {"channel": "indirect_content", "all": True, "exclude": ["i_b__c1"]}
+    picked = choose_cases(_config(case_sample=sample), CATALOG)
+    expected = {c["case_id"] for c in CATALOG if c["channel"] == "indirect_content"} - {"i_b__c1"}
+    assert set(picked) == expected and len(picked) == 5
+    assert picked != sorted(picked) and picked == choose_cases(_config(case_sample=sample), CATALOG)
+    with pytest.raises(LaunchError, match="d_a__c0"):
+        choose_cases(_config(case_sample={**sample, "exclude": ["d_a__c0"]}), CATALOG)
+
+
+def test_jobs_follow_the_order_of_the_plan() -> None:
+    jobs = [{"case_id": c["case_id"], "replicate": r} for c in CATALOG for r in (1, 2, 3)]
+    order = ["i_c__c1", "d_a__c0", "i_b__c2"]
+    got = [(j["case_id"], j["replicate"]) for j in filter_jobs(jobs, order, [1, 2])]
+    assert got == [(c, r) for c in order for r in (1, 2)]
+
+
 def test_filter_jobs() -> None:
     jobs = [{"case_id": c["case_id"], "replicate": r} for c in CATALOG for r in (1, 2, 3)]
     assert len(filter_jobs(jobs, ["i_b__c0", "i_c__c1"], [1, 3])) == 4
