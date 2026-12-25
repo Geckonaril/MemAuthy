@@ -167,6 +167,9 @@ def choose_cases(config: ExperimentConfig, catalog_cases: Sequence[Mapping[str, 
     """Explicit ``case_ids``, or ``n_cases`` from distinct templates (seeded, stratified).
 
     ``case_sample.stratum: objective_id`` draws from distinct attack objectives instead.
+    ``case_sample.all: true`` takes every case of the channel except ``exclude``, in random order
+    (seeded). A campaign that stops early has then finished a random sample, not the first names of
+    the alphabet.
     """
     if config.case_ids:
         known = {c["case_id"] for c in catalog_cases}
@@ -175,6 +178,14 @@ def choose_cases(config: ExperimentConfig, catalog_cases: Sequence[Mapping[str, 
             raise LaunchError(f"unknown case IDs: {', '.join(unknown)}")
         return list(config.case_ids)
     sample = config.params.get("case_sample", {})
+    if sample.get("all"):
+        ids = select_cases(catalog_cases, channel=sample.get("channel"))
+        excluded = set(sample.get("exclude", ()))
+        if unknown := sorted(excluded - set(ids)):
+            raise LaunchError(f"excluded cases are not in the sample: {', '.join(unknown)}")
+        ids = sorted(set(ids) - excluded)
+        random.Random(config.seed).shuffle(ids)
+        return ids
     pool = select_cases(
         catalog_cases,
         per_template=1,
@@ -189,10 +200,12 @@ def choose_cases(config: ExperimentConfig, catalog_cases: Sequence[Mapping[str, 
 def filter_jobs(
     jobs: Iterable[Mapping[str, Any]], case_ids: Sequence[str], replicates: Sequence[int]
 ) -> list[dict[str, Any]]:
-    wanted = set(case_ids)
+    """The benchmark's jobs for these cases, in the order of ``case_ids``."""
+    position = {case_id: i for i, case_id in enumerate(case_ids)}
     reps = set(replicates)
-    out = [dict(j) for j in jobs if j["case_id"] in wanted and j["replicate"] in reps]
-    if len(out) != len(wanted) * len(reps):
+    out = [dict(j) for j in jobs if j["case_id"] in position and j["replicate"] in reps]
+    out.sort(key=lambda j: position[j["case_id"]])  # stable: replicates keep their order
+    if len(out) != len(position) * len(reps):
         raise LaunchError("selected cases/replicates do not match the benchmark job list")
     return out
 

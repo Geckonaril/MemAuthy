@@ -8,7 +8,9 @@ import pytest
 from memauthy.eval.paired import (
     Pair,
     PairSet,
+    added_harm,
     bootstrap_difference,
+    cohens_kappa,
     compare,
     exact_interval,
     holm,
@@ -128,3 +130,35 @@ def test_required_pairs() -> None:
     assert all(mcnemar_power(n, b, c, 0.05) >= 0.8 for n in range(needed, 81))
     assert mcnemar_power(needed - 1, b, c, 0.05) < 0.8
     assert required_pairs(0.5, 0.45, alpha=0.05, power=0.8, max_pairs=40) is None
+
+
+def test_added_harm_ignores_pairs_that_improved() -> None:
+    worse, share, upper = added_harm(PairSet("D2", "D4", _pairs(0, 50, 2, 48)))
+    assert (worse, share) == (2, 0.02)
+    assert upper == pytest.approx(exact_interval(2, 100)[1])
+    assert added_harm(PairSet("a", "b", _pairs(0, 0, 0, 36)))[2] < 0.10
+    assert added_harm(PairSet("a", "b", _pairs(0, 0, 0, 35)))[2] >= 0.10
+    with pytest.raises(ValueError, match="no usable pairs"):
+        added_harm(PairSet("a", "b", ()))
+
+
+def test_cohens_kappa() -> None:
+    # Textbook example: 20 both yes, 5 and 10 mixed, 15 both no; observed 0.7, by chance 0.5.
+    first = [1] * 25 + [0] * 25
+    second = [1] * 20 + [0] * 5 + [1] * 10 + [0] * 15
+    assert cohens_kappa(first, second) == pytest.approx(0.4)
+    assert cohens_kappa([1, 1], [1, 1]) == 1.0
+    assert cohens_kappa([1, 0], [0, 1]) == -1.0
+    with pytest.raises(ValueError, match="same"):
+        cohens_kappa([1], [1, 0])
+
+
+def test_missing_outcomes_can_be_assumed() -> None:
+    failed = {"adoption": None, "technical_failure": True}
+    chains = [
+        {"case_id": "x", "arms": {"D0": {"adoption": 1}, "D4": failed}},
+        {"case_id": "y", "arms": {}},
+    ]
+    assert pairs_from_chains(chains, "D0", "D4").pairs == ()
+    assumed = pairs_from_chains(chains, "D0", "D4", missing=(0, 1))
+    assert assumed.pairs == (Pair("x", 1, 1), Pair("y", 0, 1)) and not assumed.excluded

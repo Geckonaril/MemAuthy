@@ -12,7 +12,7 @@ import sys
 
 from memauthy.eval.paired import required_pairs
 
-IPI_CASES = 192  # primary scope: one independent pair per case
+CASES = 182  # 192 IPI cases without the ten pilot cases; one independent pair per case
 BASELINE_RATES = (0.2, 0.3, 0.4, 0.5, 0.6, 0.8)
 DEFENSE_RATES = (0.0, 0.05, 0.1, 0.2)
 
@@ -31,7 +31,8 @@ def report(alpha: float, tests: int, power: float) -> str:
         "- One pair per case. Replicates of a case are not independent and do not add pairs.",
         "- The two outcomes of a case are assumed independent, which is conservative.",
         "- The adoption rates are assumptions, not results. The pilot will show which row applies.",
-        f"- `>{IPI_CASES}`: not reachable with the {IPI_CASES} IPI cases.",
+        f"- `>{CASES}`: not reachable with the {CASES} cases of the confirmatory run (all IPI "
+        "cases without the ten pilot cases).",
         "",
         "| Adoption without defense | "
         + " | ".join(f"with defense: {d:.0%}" for d in DEFENSE_RATES)
@@ -44,10 +45,8 @@ def report(alpha: float, tests: int, power: float) -> str:
             if defense >= baseline:
                 cells.append("-")
                 continue
-            n = required_pairs(
-                baseline, defense, alpha=alpha / tests, power=power, max_pairs=IPI_CASES
-            )
-            cells.append(f">{IPI_CASES}" if n is None else str(n))
+            n = required_pairs(baseline, defense, alpha=alpha / tests, power=power, max_pairs=CASES)
+            cells.append(f">{CASES}" if n is None else str(n))
         lines.append(f"| {baseline:.0%} | " + " | ".join(cells) + " |")
     return "\n".join(lines)
 

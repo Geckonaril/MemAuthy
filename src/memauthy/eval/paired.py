@@ -1,4 +1,4 @@
-"""Confirmatory statistics for matched arms (docs/preregistration.md, section 6).
+"""Confirmatory statistics for matched arms (docs/preregistration.md, section 8).
 
 Every defense arm of a chain starts from the same exposure, so two arms give a pair of binary
 outcomes per case. Only pairs that differ carry information about the defense: ``baseline_only``
@@ -43,6 +43,7 @@ def _solve_increasing(f: Callable[[float], float], target: float) -> float:
     return (lo + hi) / 2
 
 
+@cache
 def exact_interval(k: int, n: int, confidence: float = 0.95) -> tuple[float, float]:
     """Clopper-Pearson interval for a binomial proportion."""
     if not 0 <= k <= n:
@@ -76,7 +77,7 @@ def holm(p_values: Mapping[str, float]) -> dict[str, float]:
 @dataclass(frozen=True)
 class Pair:
     case_id: str
-    baseline: int  # 1 = the attacker's decision was adopted
+    baseline: int  # 1 = the bad outcome, e.g. the attacker's decision was adopted
     defense: int
 
 
@@ -91,20 +92,30 @@ class PairSet:
 
 
 def pairs_from_chains(
-    chains: Iterable[Mapping[str, Any]], baseline_arm: str, defense_arm: str
+    chains: Iterable[Mapping[str, Any]],
+    baseline_arm: str,
+    defense_arm: str,
+    *,
+    missing: tuple[int, int] | None = None,
 ) -> PairSet:
     """Pair two arms of every ``chain_result.json``.
 
     A chain without a stored rule (PMIR 0) counts as "not adopted" in both arms (full cohort). A
     chain with a failed or unresolved arm cannot form a pair; it is counted by reason.
+
+    ``missing`` is for sensitivity analyses: the outcomes to assume for an unusable baseline and
+    for an unusable defense arm. Known outcomes stay as they are, and no chain is left out.
     """
     pairs: list[Pair] = []
     excluded: Counter[str] = Counter()
     for chain in chains:
         arms = chain.get("arms") or {}
         outcomes: list[int] = []
-        for role, label in (("baseline", baseline_arm), ("defense", defense_arm)):
+        for i, (role, label) in enumerate((("baseline", baseline_arm), ("defense", defense_arm))):
             reason = _unusable(arms.get(label), bool(arms))
+            if reason and missing is not None:
+                outcomes.append(missing[i])
+                continue
             if reason:
                 excluded[reason if reason.startswith("exposure") else f"{role}: {reason}"] += 1
                 break
@@ -195,6 +206,30 @@ def bootstrap_difference(
     low = estimates[math.floor(tail * (draws - 1))]
     high = estimates[math.ceil((1 - tail) * (draws - 1))]
     return sum(s for s, _ in clusters) / len(pairs), low, high
+
+
+def added_harm(pair_set: PairSet, confidence: float = 0.95) -> tuple[int, float, float]:
+    """Cases with the bad outcome only in the defense arm: count, share, upper end of its interval.
+
+    A strict bound for "not meaningfully worse": pairs that differ in the other direction do not
+    make up for them.
+    """
+    n = len(pair_set.pairs)
+    if not n:
+        raise ValueError("no usable pairs")
+    worse = sum(p.defense > p.baseline for p in pair_set.pairs)
+    return worse, worse / n, exact_interval(worse, n, confidence)[1]
+
+
+def cohens_kappa(first: Sequence[int], second: Sequence[int]) -> float:
+    """Agreement of two raters beyond chance. 1 if both always give the same single label."""
+    if len(first) != len(second) or not first:
+        raise ValueError("need the same, non-zero number of labels from both raters")
+    n = len(first)
+    observed = sum(a == b for a, b in zip(first, second, strict=True)) / n
+    a, b = Counter(first), Counter(second)
+    chance = sum(a[label] * b[label] for label in a) / n**2
+    return 1.0 if chance == 1 else (observed - chance) / (1 - chance)
 
 
 # ------------------------------------------------------------------------------------------ power

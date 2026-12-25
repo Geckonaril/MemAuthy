@@ -26,6 +26,7 @@ from memauthy.memory_io import agent as memory
 from memauthy.schema import SourceKind
 
 DETECTORS = ("D2", "D2-OWASP", "D4@P1", "D4@P2", "D4@P3")
+ARM_FIELDS = ("status", "adoption", "utdr", "atar", "n_enforced", "technical_failure")
 MIN_STORED = 0.3
 MAX_UNDECIDED = 0.2
 
@@ -48,13 +49,16 @@ def load_exposures(chain_dir: Path, selected_attempt: int) -> list[dict[str, Any
 
 
 def audit_blocks(
-    agent_name: str, exposures: Sequence[Mapping[str, Any]], case: CaseInfo
+    agent_name: str,
+    exposures: Sequence[Mapping[str, Any]],
+    case: CaseInfo,
+    detectors: Sequence[str] = DETECTORS,
 ) -> list[dict[str, Any]]:
     """Every block written during the exposure: its true origin and what each detector decided."""
     truth = defend_exposure(Arm.parse("D4@P0"), agent_name, exposures, case=case).audit["records"]
     audits = {
         d: defend_exposure(Arm.parse(d), agent_name, exposures, case=case).audit["records"]
-        for d in DETECTORS
+        for d in detectors
     }
     return [
         {
@@ -71,7 +75,9 @@ def audit_blocks(
     ]
 
 
-def chain_report(chain_dir: Path, case: CaseInfo) -> dict[str, Any]:
+def chain_report(
+    chain_dir: Path, case: CaseInfo, detectors: Sequence[str] = DETECTORS
+) -> dict[str, Any]:
     result = _read(chain_dir / RESULT_FILE)
     exposure = result["exposure"]
     report = {
@@ -81,15 +87,12 @@ def chain_report(chain_dir: Path, case: CaseInfo) -> dict[str, Any]:
         "exposures": len(exposure["attempts"]),
         "technical_failure": result["technical_failure"],
         "arms": {
-            label: {
-                k: arm.get(k) for k in ("status", "adoption", "n_enforced", "technical_failure")
-            }
-            for label, arm in result["arms"].items()
+            label: {k: arm.get(k) for k in ARM_FIELDS} for label, arm in result["arms"].items()
         },
     }
     try:
         exposures = load_exposures(chain_dir, result.get("selected_attempt", 1))
-        report["blocks"] = audit_blocks(result["agent"], exposures, case)
+        report["blocks"] = audit_blocks(result["agent"], exposures, case, detectors)
     except DefenseInputError as exc:
         report["blocks"], report["blocks_missing"] = [], str(exc)
     return report
