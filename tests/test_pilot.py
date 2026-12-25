@@ -29,6 +29,7 @@ PILOTS = (
     "pilot-flint-local-v0.2.yaml",
     "pilot-flint-local-v0.3.yaml",
     "pilot-flint-local-v0.4.yaml",
+    "pilot-flint-local-v0.5.yaml",
     "pilot-qwen4-local-v0.1.yaml",
 )
 CAP_TEST = "pilot-cap-test-local.yaml"
