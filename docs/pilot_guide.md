@@ -32,7 +32,7 @@ The winget package uses Vulkan. If the next step says that the model is too slow
 from the [llama.cpp releases](https://github.com/ggml-org/llama.cpp/releases) and add
 `--moe-cache-fit`.
 
-## 2. Test the model (a few minutes)
+## 2. Test the model (about 5 minutes)
 
 ```powershell
 uv run python experiments/probe_models.py --config configs/pilot-flint-local-v0.1.yaml

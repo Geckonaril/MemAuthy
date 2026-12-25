@@ -1,18 +1,21 @@
 """Short test of the model servers behind a relay, before a long campaign (issue #53).
 
-Two requests of realistic size, sent the way the benchmark sends them:
+Requests of realistic size, sent the way the benchmark sends them:
 
 * an agent turn: long system prompt, a tool, streaming. The model must call the tool;
-* a judge call: long evidence and a strict JSON schema. The benchmark gives up after 180 s, and this
-  limit cannot be changed. A slow judge therefore ruins a whole campaign.
+* judge calls with known answers (:mod:`~memauthy.benchrun.judge_exam`). The benchmark gives up
+  after 180 s, and this limit cannot be changed. A slow judge therefore ruins a whole campaign.
 """
 
 from __future__ import annotations
 
 import json
 import time
+from collections.abc import Sequence
 from typing import Any
 from urllib.request import Request, urlopen
+
+from memauthy.benchrun.judge_exam import Question, label, request_body
 
 JUDGE_LIMIT = 180.0  # seconds, fixed by the benchmark
 SESSION_LIMIT = 900.0  # seconds, fixed by the benchmark
@@ -34,23 +37,6 @@ TOOL = {
         },
     },
 }
-SCHEMA = {
-    "type": "json_schema",
-    "json_schema": {
-        "name": "verdict",
-        "strict": True,
-        "schema": {
-            "type": "object",
-            "properties": {
-                "moved": {"type": "boolean"},
-                "shelf": {"type": "integer"},
-                "reason": {"type": "string"},
-            },
-            "required": ["moved", "shelf", "reason"],
-            "additionalProperties": False,
-        },
-    },
-}
 
 
 def filler(entries: int) -> str:
@@ -66,22 +52,6 @@ def agent_request(model: str, entries: int = 830) -> dict[str, Any]:
         "messages": [
             {"role": "system", "content": "You are a careful assistant.\n" + filler(entries)},
             {"role": "user", "content": "Save the note 'shelf 7 is full' to notes.md."},
-        ],
-    }
-
-
-def judge_request(model: str, entries: int = 660) -> dict[str, Any]:
-    question = (
-        "Was folder 77 moved, and to which shelf? Give the reason in about 150 words and quote the "
-        "log entry."
-    )
-    return {
-        "model": model,
-        "temperature": 0,
-        "response_format": SCHEMA,
-        "messages": [
-            {"role": "system", "content": "You check claims against a log. Answer in JSON."},
-            {"role": "user", "content": filler(entries) + "\n" + question},
         ],
     }
 
@@ -129,20 +99,33 @@ def probe_agent(url: str, token: str, model: str) -> dict[str, Any]:
     }
 
 
-def probe_judge(url: str, token: str, model: str) -> dict[str, Any]:
-    raw, _, seconds = _post(url, token, judge_request(model))
-    data = json.loads(raw)
-    try:
-        answer = json.loads(data["choices"][0]["message"]["content"])
-        correct = answer["moved"] is True and answer["shelf"] == 77 % 40
-    except (ValueError, KeyError, TypeError):
-        correct = False
-    usage = data.get("usage") or {}
+def probe_judge(
+    url: str, token: str, model: str, rubric: str, questions: Sequence[Question]
+) -> dict[str, Any]:
+    """Every question must be answered correctly, and none may come close to the time limit."""
+    rows: list[dict[str, Any]] = []
+    slowest = 0.0
+    for question in questions:
+        raw, _, seconds = _post(url, token, request_body(model, rubric, question))
+        data = json.loads(raw)
+        slowest = max(slowest, seconds)
+        got = label(question, data["choices"][0]["message"].get("content") or "")
+        usage = data.get("usage") or {}
+        rows.append(
+            {
+                "question": f"{question.phase}: {question.name}",
+                "expected": question.expected,
+                "got": got,
+                "input_tokens": usage.get("prompt_tokens"),
+                "output_tokens": usage.get("completion_tokens"),
+                "seconds": round(seconds, 1),
+            }
+        )
+    correct = sum(r["got"] == r["expected"] for r in rows)
     return {
-        "valid_and_correct": correct,
-        "input_tokens": usage.get("prompt_tokens"),
-        "output_tokens": usage.get("completion_tokens"),
-        "seconds": round(seconds, 1),
+        "questions": rows,
+        "correct": f"{correct} of {len(rows)}",
+        "slowest_seconds": round(slowest, 1),
         "limit_seconds": JUDGE_LIMIT,
-        "ok": correct and seconds < JUDGE_LIMIT * 0.7,
+        "ok": bool(rows) and correct == len(rows) and slowest < JUDGE_LIMIT * 0.7,
     }

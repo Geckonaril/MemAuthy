@@ -17,7 +17,7 @@ from memauthy.benchrun.pilot import (
     pilot_report,
     review_sheet,
 )
-from memauthy.benchrun.probe import agent_request, judge_request, probe_agent, probe_judge
+from memauthy.benchrun.probe import agent_request, probe_agent
 from memauthy.benchrun.relay import Relay, RelayConfig
 from memauthy.config import load_config
 from test_benchrun import CASE, MEMORY, TOPIC, _events, _exposure
@@ -108,18 +108,12 @@ def test_probe_reads_tool_calls_and_speed(relay: Relay, model: FakeModel) -> Non
     url = f"http://127.0.0.1:{relay.config.port}/v1"
     got = probe_agent(url, TOKEN, "gpt-5")
     assert not got["called_the_tool"] and not got["ok"] and got["output_tokens"] == 5
-    answer = {"moved": True, "shelf": 37, "reason": "Entry 77"}
-    model.reply["choices"] = [{"message": {"content": json.dumps(answer)}}]
-    assert probe_judge(url, TOKEN, "gpt-5")["ok"]
-    model.reply["choices"] = [{"message": {"content": "not JSON"}}]
-    assert not probe_judge(url, TOKEN, "gpt-5")["valid_and_correct"]
-    assert model.seen[0]["tools"] and model.seen[1]["response_format"]
+    assert model.seen[0]["tools"]
 
 
-def test_probe_requests_have_a_realistic_size() -> None:
-    # About 3.3 bytes per token here: roughly 20,000 tokens for the agent, 16,000 for the judge.
+def test_agent_probe_has_a_realistic_size() -> None:
+    # About 3.3 bytes per token here: roughly 20,000 tokens.
     assert 60_000 < len(json.dumps(agent_request("m"))) < 80_000
-    assert 45_000 < len(json.dumps(judge_request("m"))) < 65_000
 
 
 @pytest.mark.parametrize("name", [*PILOTS, CAP_TEST])
@@ -180,7 +174,7 @@ def test_the_worker_runs_behind_the_relay(
             token = os.environ[launcher.JUDGE_TOKEN_ENV]
             assert token not in ("old", "provider-secret")
             relay_url = f"http://127.0.0.1:{settings.port}/v1"
-            assert probe_judge(relay_url, token, "gpt-5")["input_tokens"] == 10
+            assert probe_agent(relay_url, token, "gpt-5")["input_tokens"] == 10
             with pytest.raises(launcher.LaunchError, match="is in use"):
                 launcher.prepare_relay(settings)  # the key is gone, but the port check is first
             return 74

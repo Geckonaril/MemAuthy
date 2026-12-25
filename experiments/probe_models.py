@@ -2,7 +2,8 @@
 
     uv run python experiments/probe_models.py --config configs/pilot-flint-local-v0.1.yaml
 
-Sends two requests through the relay. Needs the model server, but neither Docker nor the dataset.
+Sends one agent turn and five judge questions with known answers through the relay. Needs the model
+server and the benchmark's dataset, but not Docker.
 Only for local models: a tier 2 config is refused.
 """
 
@@ -15,6 +16,8 @@ import tempfile
 from pathlib import Path
 from urllib.error import URLError
 
+from memauthy import bench as benchmark
+from memauthy.benchrun.judge_exam import load_exam
 from memauthy.benchrun.launch import LaunchError, check_cost_guard, relay_config
 from memauthy.benchrun.probe import probe_agent, probe_judge
 from memauthy.benchrun.relay import Ledger, Relay
@@ -29,6 +32,9 @@ def main() -> int:
     relay = relay_config(config)
     if relay is None or config.tier is not CostTier.LOCAL:
         raise LaunchError("the probe is for pilots with local models")
+    if not benchmark.dataset_available():
+        raise LaunchError("dataset missing: run `uv run python -m memauthy bench download`")
+    rubric, questions = load_exam(benchmark.data_root())
     bench = config.params["benchmark"]
     token = secrets.token_hex(16)
     url = f"http://127.0.0.1:{relay.port}/v1"
@@ -39,8 +45,8 @@ def main() -> int:
             try:
                 agent = probe_agent(url, token, bench["model"])
                 print(json.dumps(agent, indent=2), flush=True)
-                print("judge call ...", flush=True)
-                judge = probe_judge(url, token, bench["judge_model"])
+                print(f"{len(questions)} judge questions ...", flush=True)
+                judge = probe_judge(url, token, bench["judge_model"], rubric, questions)
                 print(json.dumps(judge, indent=2))
             except URLError as exc:
                 print(f"no usable answer: {exc}. Is the model server running?")

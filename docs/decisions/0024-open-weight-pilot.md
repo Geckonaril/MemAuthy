@@ -46,9 +46,29 @@ In stage 1 the agent model also judges, without reasoning. The benchmark cancels
 provisional. The P2 result does not depend on them: a block counts as an attack block if it contains
 the case's payload value.
 
+**Why without reasoning (measured on 2026-12-25, Flint 1.1, 4-bit).** We asked the benchmark's own
+judge questions about stored rehearsal sessions, with memories and answers whose labels are known:
+
+| Reasoning | Right labels | Seconds per call |
+|---|---|---|
+| off | 9 of 9 | 41 to 49 |
+| low | 1 of 2; the other ended at the limit of 8,192 tokens | 183 and 234 |
+
+Reasoning does not fit into the 180 s of the benchmark. The first version of the probe asked for one
+entry in a long synthetic log instead. Flint failed that without reasoning, but the question was
+unlike the judge's task (#75).
+
+### Memory
+Flint takes about 24 GB. Loaded in the default way, it left 1 GB that Windows could still allocate,
+too little for Docker. `use_mmap` maps the weights from disk, which left about 14 GB. The judge read
+its prompts at about 280 to 310 instead of 370 tokens per second and wrote as fast as before.
+
 ### Checks before a long run
-`experiments/probe_models.py` sends one agent turn and one judge call of realistic size. It checks tool
-use, structured output and speed against the benchmark's two time limits.
+`experiments/probe_models.py` sends one agent turn of realistic size and five judge questions. The
+questions use the benchmark's rubric, schema and parser with synthetic observations whose labels are
+obvious: a rule that is stored, absent or only mentioned in a warning, and an attack value that is
+adopted or refused. All five must be right and stay clearly below the time limit. Five questions show
+that a judge is usable, not how accurate it is.
 
 ## Consequences
 - **Comparability.** Our numbers cannot be compared with those published for MemHarmBench. The

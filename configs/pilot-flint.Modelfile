@@ -4,3 +4,6 @@
 # error. A Claude Code request alone is about 20,000 tokens.
 FROM flint-1.1:40b-a2b-q4_K_M
 PARAMETER num_ctx 49152
+# Map the weights from disk instead of locking about 19 GB of RAM. Windows can then make room for
+# Docker. On the project computer this cost about 20% prompt speed and no writing speed (ADR-0024).
+PARAMETER use_mmap true
