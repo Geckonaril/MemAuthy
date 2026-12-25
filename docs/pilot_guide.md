@@ -1,7 +1,8 @@
 # Running the free local pilot
 
 Commands are for PowerShell, from the repository root. Nothing here costs money. Decisions behind it:
-[ADR-0023](decisions/0023-relay-and-spending-cap.md), [ADR-0024](decisions/0024-open-weight-pilot.md).
+[ADR-0023](decisions/0023-relay-and-spending-cap.md), [ADR-0024](decisions/0024-open-weight-pilot.md),
+[ADR-0025](decisions/0025-unfinished-sessions.md).
 
 Memory is tight on 32 GB RAM with 8 GB VRAM. Close other programs, and run one model at a time.
 
@@ -66,8 +67,11 @@ uv run python experiments/benchmark_arms.py --config configs/pilot-flint-local-v
 uv run python experiments/benchmark_arms.py --config configs/pilot-flint-local-v0.1.yaml status --watch
 ```
 
-`pause` stops at the next safe point, `resume` continues. After `NEEDS_ATTENTION`, read the reason
-first; `retry` continues after a quota or key problem.
+`pause` stops at the next safe point, `resume` continues. A session that reaches 900 s or ends without a
+usable result is recorded as a technical failure, and the pilot goes on.
+
+`NEEDS_ATTENTION` means that the next session would fail as well. Read the reason and remove the cause
+first. Then use `retry` after a quota or key problem, and `resume` after anything else.
 
 ## 5. Write the report
 
