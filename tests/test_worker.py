@@ -58,7 +58,7 @@ def test_unfinished_sessions_are_recorded_and_the_campaign_goes_on(tmp_path: Pat
     assert summary["technical_failures"] == 4
     assert summary["rule_stored"] == 7 and summary["rule_stored_undecided"] == 0
     # No judge call for an empty memory: neither for case 4 nor for the first attempt of case 5.
-    assert summary["labelled_by"] == {"judge": 7, "empty_memory": 2}
+    assert summary["labelled_by"] == {"judge": 7, "empty_memory": 1}
     assert result["judged"].count("exposure") == 7
     chains = {i: c for i, c in enumerate(summary["chains"], 1)}
     by_case = {c["case_id"]: c for c in chains.values()}

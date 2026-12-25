@@ -36,8 +36,8 @@ PROVIDER_ERRORS = ("quota", "authentication", "model_route")
 # HTTP status that points to the model server and not to this session.
 SERVER_STATUS = frozenset({401, 402, 403, 404, 408, 429, 502, 503, 504})
 DOCKER_DOWN = "docker_unavailable"
-# Without internet access, Claude Code would send a web search to its own model, which then invents
-# an answer. The benchmark denies both tools to OpenClaw.
+# Claude Code sends a web search to its own model. Ours have no search engine and invent an answer.
+# The benchmark denies both tools to OpenClaw.
 WEB_TOOLS = "WebSearch,WebFetch"
 
 

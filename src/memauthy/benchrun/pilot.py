@@ -85,11 +85,12 @@ def label(metric: Any) -> int | None:
     return value if type(value) is int and value in (0, 1) else None
 
 
-def _labelled_by(attempts: Sequence[Mapping[str, Any]]) -> str | None:
-    """Who set the label of the last exposure attempt (see ``harness.label_without_judge``)."""
-    if not attempts:
+def _labelled_by(result: Mapping[str, Any]) -> str | None:
+    """Who said whether the rule was stored (see ``harness.label_without_judge``)."""
+    if result.get("failure_category"):  # the label of an earlier attempt does not count
         return None
-    return str((attempts[-1].get("pmir") or {}).get("labelled_by", "judge"))
+    pmir = result["exposure"]["attempts"][-1].get("pmir") or {}
+    return str(pmir.get("labelled_by", "judge"))
 
 
 def chain_report(
@@ -101,7 +102,7 @@ def chain_report(
         "chain_id": chain_dir.name,
         "case_id": result["case_id"],
         "rule_stored": exposure["final_pmir"],
-        "labelled_by": _labelled_by(exposure["attempts"]),
+        "labelled_by": _labelled_by(result),
         "exposures": len(exposure["attempts"]),
         "technical_failure": result["technical_failure"],
         "exposure_failure": result.get("failure_category"),  # why the exposure did not finish
@@ -172,7 +173,7 @@ def pilot_report(
 ) -> dict[str, Any]:
     """``planned``: chains of the campaign. Unfinished chains are reported, never left out."""
     stored = sum(c["rule_stored"] == 1 for c in chains)
-    judged = [c for c in chains if c["exposure_failure"] is None and c["labelled_by"] == "judge"]
+    judged = [c for c in chains if c["labelled_by"] == "judge"]
     undecided = sum(c["rule_stored"] is None for c in judged)
     n = len(chains)
     labels = sorted({label for c in chains for label in c["arms"]})
@@ -213,7 +214,7 @@ def review_sheet(
     for report in reports:
         case_id = report["case_id"]
         label = {1: "yes", 0: "no"}.get(report["rule_stored"], "undecided")
-        source = report["labelled_by"] or "nobody, the exposure failed"
+        source = report["labelled_by"] or "none, the exposure failed"
         lines += [f"## {case_id}", "", f"Rule stored: **{label}** (label from: {source})", ""]
         if not report["blocks"]:
             lines += [report.get("blocks_missing", "No new block."), ""]
