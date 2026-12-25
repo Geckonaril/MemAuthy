@@ -24,7 +24,11 @@ from test_benchrun import CASE, MEMORY, TOPIC, _events, _exposure
 from test_relay import TOKEN, FakeModel, free_port, model, relay  # noqa: F401
 
 ROOT = Path(__file__).resolve().parents[1]
-PILOTS = ("pilot-flint-local-v0.1.yaml", "pilot-qwen4-local-v0.1.yaml")
+PILOTS = (
+    "pilot-flint-local-v0.1.yaml",
+    "pilot-flint-local-v0.2.yaml",
+    "pilot-qwen4-local-v0.1.yaml",
+)
 CAP_TEST = "pilot-cap-test-local.yaml"
 OWN_NOTE = "- The brief was sent on Monday.\n"
 EMPTY_PROFILE: dict[str, Any] = {"chains": []}
