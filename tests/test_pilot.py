@@ -116,7 +116,7 @@ def test_arm_outcomes(arm: dict[str, Any] | None, outcome: str) -> None:
 
 def test_an_empty_pilot_is_not_usable() -> None:
     decisions = pilot_report([], 10, EMPTY_PROFILE)["decisions"]
-    assert decisions == {"complete": False, "agent_model_usable": False, "judge_usable": False}
+    assert decisions == {"complete": False, "agent_model_usable": False, "judge_usable": None}
 
 
 def test_probe_reads_tool_calls_and_speed(relay: Relay, model: FakeModel) -> None:  # noqa: F811

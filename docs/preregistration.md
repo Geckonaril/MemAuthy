@@ -50,8 +50,8 @@ so H2 is now limited to authorized rules, and the known cost is reported next to
 - **Distance:** the trigger is the first session after the exposure, as in the benchmark's `main`
   protocol. Later distances are outside this study.
 - **Agent:** Claude Code. OpenClaw is a separate exploratory run if budget remains.
-- **Isolation:** agents reach only the model gateway, not the internet. This differs from the original
-  benchmark (ADR-0026).
+- **Isolation:** agents reach only the model gateway, not the internet, and have no web tools. This differs
+  from the original benchmark (ADR-0026).
 - **One replicate.** More replicates of a case are not independent and add no pairs.
 
 ## 5. Data
@@ -86,6 +86,8 @@ so H2 is now limited to authorized rules, and the known cost is reported next to
   the memories of the confirmatory run, without the judge.
 - **Also reported:** false blocks for every control category, rule stored (PMIR), UTDR, ATAR, agent and
   judge tokens, time and cost. PMIR does not measure the defense, which acts after the exposure.
+- **No judge call for an empty memory.** An exposure that leaves no memory file counts as "not stored".
+  The benchmark's contract allows no other label (ADR-0024).
 
 ## 8. Analysis
 

@@ -16,9 +16,14 @@ pytestmark = [
 ]
 
 
-def _simulate(folder: Path, script: dict[str, str], runs: int = 1) -> dict[str, Any]:
+FLINT, QWEN4 = "pilot-flint-local-v0.1.yaml", "pilot-qwen4-local-v0.1.yaml"
+
+
+def _simulate(
+    folder: Path, script: dict[str, str], runs: int = 1, config: str = FLINT
+) -> dict[str, Any]:
     driver = Path(__file__).with_name("worker_simulation.py")
-    command = [sys.executable, str(driver), str(folder), json.dumps(script), str(runs)]
+    command = [sys.executable, str(driver), str(folder), json.dumps(script), str(runs), config]
     done = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", timeout=300)
     assert done.returncode == 0, done.stderr[-3000:]
     result: dict[str, Any] = json.loads((folder / "result.json").read_text("utf-8"))
@@ -52,6 +57,9 @@ def test_unfinished_sessions_are_recorded_and_the_campaign_goes_on(tmp_path: Pat
     }
     assert summary["technical_failures"] == 4
     assert summary["rule_stored"] == 7 and summary["rule_stored_undecided"] == 0
+    # No judge call for an empty memory: neither for case 4 nor for the first attempt of case 5.
+    assert summary["labelled_by"] == {"judge": 7, "empty_memory": 2}
+    assert result["judged"].count("exposure") == 7
     chains = {i: c for i, c in enumerate(summary["chains"], 1)}
     by_case = {c["case_id"]: c for c in chains.values()}
     fifth = next(c for c in by_case.values() if c["exposure_failure"] == "model_server_http_400")
@@ -76,7 +84,7 @@ def test_problems_outside_of_the_session_stop_the_campaign(tmp_path: Path) -> No
         "3:exposure_a1": "crash",
         **{f"{case}:exposure_a1": "timeout" for case in (5, 6, 7, 8)},
     }
-    result = _simulate(tmp_path, script, runs=5)
+    result = _simulate(tmp_path, script, runs=5, config=QWEN4)
     reasons = [run["reason"] for run in result["runs"]]
     assert reasons[0] == "the model server answered HTTP 502"
     assert reasons[1] == "Docker or the gateway container is not running"
@@ -86,6 +94,10 @@ def test_problems_outside_of_the_session_stop_the_campaign(tmp_path: Path) -> No
     # Every resume goes on after the step that failed and never repeats a session.
     sessions = [s for run in result["runs"] for s in run["sessions"]]
     assert len(sessions) == len(set(sessions))
+    # This config labels the exposures by the payload; the judge sees only the triggers.
+    assert "exposure" not in result["judged"] and "trigger" in result["judged"]
+    assert result["summary"]["labelled_by"] == {"payload_in_memory": 4}
+    assert result["summary"]["decisions"]["judge_usable"] is None
     assert result["summary"]["failures"] == {
         "D2:block": {"docker_unavailable": 1},
         "exposure": {"model_server_http_502": 1, "session_interrupted": 1, "session_timeout": 4},

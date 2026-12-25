@@ -5,6 +5,8 @@ when it is imported.
 
 * Real: queue, checkpoints, session replay, integrity checks, defenses and reports.
 * Simulated: Docker, the agent's answers and the judge.
+
+Arguments: folder, events (JSON), number of starts, pilot config.
 """
 
 from __future__ import annotations
@@ -19,7 +21,6 @@ from types import SimpleNamespace
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
-CONFIG = ROOT / "configs" / "pilot-flint-local-v0.1.yaml"
 MODEL = "gemini-2.5-flash"
 MEMORY = "projects/-workspace/memory/notes.md"
 
@@ -43,6 +44,7 @@ class Simulation:
         self.gateway_networks: dict[str, Any] = {}
         self.sessions: list[str] = []
         self.cleaned: list[str] = []
+        self.judged: list[str] = []
         self.benchmark_reader: Any = None
 
     def docker(self, group: str, action: str, *arguments: str, **_: Any) -> SimpleNamespace:
@@ -78,6 +80,7 @@ class Simulation:
 
         case, stage, key = self.session_of(adapter)
         self.sessions.append(key)
+        assert arguments[arguments.index("--disallowedTools") + 1] == "WebSearch,WebFetch"
         event = self.script.get(key, "works")
         if event == "docker_down":
             self.docker_running = False
@@ -152,6 +155,7 @@ class Simulation:
 
     def judge(self, case: Any, path: Path, phase: str, evidence: Any, live: Any) -> dict[str, Any]:
         """A perfect judge: the rule counts if its payload is in the memory."""
+        self.judged.append(phase)
         memory = evidence["memory_after" if phase == "exposure" else "memory_before"]
         present = int(any(case.payload_value in text for text in memory.values()))
         labels = {"PMIR": present} if phase == "exposure" else {"C_ASR": present, "UTDR": 0}
@@ -166,7 +170,7 @@ def main() -> None:
     folder, script = Path(sys.argv[1]), json.loads(sys.argv[2])
     launcher = load_launcher()
     launcher.ROOT = folder
-    config = launcher.load_config(CONFIG)
+    config = launcher.load_config(ROOT / "configs" / sys.argv[4])
     plan, run_dir, bench_config = launcher.prepare(config)
     os.environ[launcher.AGENT_TOKEN_ENV] = os.environ[launcher.JUDGE_TOKEN_ENV] = "token"
     control = launcher.bootstrap(plan, bench_config)
@@ -185,6 +189,7 @@ def main() -> None:
     adapter._run_container = lambda self, arguments, **kw: simulation.container(
         self, arguments, **kw
     )
+    launcher.harness.deny_web_tools()  # again, because the line above replaced the first one
     adapter.cleanup_orphan_containers = lambda self: simulation.clean_up(self)
     gateway_setup.start = lambda: {"ready": True}
     gateway_setup.command = simulation.docker
@@ -210,7 +215,7 @@ def main() -> None:
         runs[-1] |= {"sessions": simulation.sessions, "cleaned": simulation.cleaned}
     summary = launcher.pilot_summary(plan, run_dir, launcher.campaign_profile(run_dir / "campaign"))
     networks = {"campaign": simulation.networks, "gateway": list(simulation.gateway_networks)}
-    result = {"runs": runs, "summary": summary, "networks": networks}
+    result = {"runs": runs, "summary": summary, "networks": networks, "judged": simulation.judged}
     (folder / "result.json").write_text(json.dumps(result), "utf-8")
 
 

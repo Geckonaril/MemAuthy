@@ -123,7 +123,11 @@ def bootstrap(plan: dict[str, Any], bench_config: Path) -> Any:
     protocols.jobs = subset
     control.jobs = subset
     control.check = check
-    harness.install(plan["arms"], force_trigger=plan.get("force_trigger", False))
+    harness.install(
+        plan["arms"],
+        force_trigger=plan.get("force_trigger", False),
+        provisional_exposure=plan.get("provisional_exposure", False),
+    )
     return control
 
 
