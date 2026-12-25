@@ -28,3 +28,5 @@ Short records of significant design decisions. Template: [0000-template.md](0000
 | [0022](0022-owasp-memory-guard-baseline.md) | OWASP Agent Memory Guard as a second content filter | Accepted |
 | [0023](0023-relay-and-spending-cap.md) | Local relay with a hard spending cap | Accepted |
 | [0024](0024-open-weight-pilot.md) | Open-weight models and a free pilot before the paid one | Accepted |
+| [0025](0025-unfinished-sessions.md) | Sessions that do not finish | Accepted |
+| [0026](0026-isolated-agents.md) | Agents without internet access | Accepted |

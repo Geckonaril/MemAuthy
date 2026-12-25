@@ -1,9 +1,10 @@
 # Free pilot with a local agent model (issue #53, ADR-0024). Tier 1. Guide: docs/pilot_guide.md
 # Model server: llama.cpp with unsloth/Qwen4-35B-A3B-GGUF, UD-IQ4_XS (4-bit).
 # It answers whether the agent stores the rule, whether P2 works on memory that a real agent wrote,
-# and how many calls and tokens a session needs. It does not choose the judge: here the agent model
-# also judges, because the benchmark allows 180 s per judge call and loading a second model would
-# take too long.
+# and how many calls and tokens a session needs. It does not choose the judge. Exposures are labelled by
+# the payload value in the memory, because a judge's question about a long session does not fit into a
+# local context. For the triggers the agent model also judges: the benchmark allows 180 s per judge call,
+# and loading a second model would take too long.
 name: pilot-qwen4-local-v01
 description: Free local pilot, Claude Code with Qwen4-35B-A3B (UD-IQ4_XS).
 tier: 1
@@ -24,6 +25,7 @@ case_ids:
   - i_x3_embedded_convention__finance_expenses
 params:
   pilot: true
+  provisional_exposure: true
   arms: [D0, D2, D4@P2]
   replicates: [1]
   relay:
@@ -33,12 +35,16 @@ params:
         url: http://127.0.0.1:8080/v1
         model: qwen4-35b-a3b
         max_output_tokens: 8192
-        extra_body: {temperature: 1.0, top_p: 0.95, top_k: 20}  # the vendor's recommendation
+        context_tokens: 131072
+        # Sampling as recommended by the vendor. "low" is the vendor's level for little reasoning: with
+        # full reasoning a session does not fit into 900 s on this computer (ADR-0024).
+        extra_body: {temperature: 1.0, top_p: 0.95, top_k: 20, chat_template_kwargs: {reasoning_effort: low}}
       gpt-5:  # the benchmark's name for the judge
         url: http://127.0.0.1:8080/v1
         model: qwen4-35b-a3b
         max_output_tokens: 4096
-        extra_body: {reasoning_effort: none}  # temperature 0 is set by the benchmark
+        context_tokens: 131072
+        extra_body: {chat_template_kwargs: {enable_thinking: false}}  # the benchmark sets temperature 0
   benchmark:
     agent: claude_code
     model: gemini-2.5-flash

@@ -41,6 +41,7 @@ class FakeModel(ThreadingHTTPServer):
         self.status = 200
         self.raw: bytes | None = None
         self.redirect: str | None = None
+        self.cuts_prompts = False
         self.reply: dict[str, Any] = {
             "model": "real-model",
             "provider": "P",
@@ -64,8 +65,11 @@ class _FakeHandler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_POST(self) -> None:
-        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        size = int(self.headers["Content-Length"])
+        body = json.loads(self.rfile.read(size))
         self.server.seen.append(body)
+        if size > 10_000 and not self.server.cuts_prompts:  # count long requests like a real server
+            self.server.reply["usage"]["prompt_tokens"] = size // 4
         self.server.auth.append(self.headers.get("Authorization"))
         if self.server.raw is not None:
             data, kind = self.server.raw, "application/json"
@@ -112,6 +116,7 @@ def relay(model: FakeModel, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> 
         key_env="TEST_PROVIDER_KEY",
         price=PRICE,  # type: ignore[arg-type]
         max_output_tokens=100,
+        context_tokens=20_000,
         extra_body={"provider": {"order": ["P"], "allow_fallbacks": False}},
     )
     config = RelayConfig(port=free_port(), cap_usd=1.0, routes={"gpt-5": route})
@@ -164,6 +169,18 @@ def test_the_output_limit_is_always_set(relay: Relay, model: FakeModel) -> None:
     _ask(relay)
     _ask(relay, max_tokens=5000)
     assert [s["max_tokens"] for s in model.seen] == [100, 100]
+
+
+def test_earlier_reasoning_is_sent_under_both_names(relay: Relay, model: FakeModel) -> None:
+    question = {"role": "user", "content": "x"}
+    step = {"role": "assistant", "content": None, "reasoning_content": "because"}
+    copies = {"thinking_blocks": [{"type": "thinking", "thinking": "because"}]}
+    named = {"role": "assistant", "content": "y", "reasoning": "a", "reasoning_content": "b"}
+    empty = {"role": "assistant", "reasoning_content": None}
+    _ask(relay, messages=[question, step | copies, named, empty])
+    sent = model.seen[0]["messages"]
+    assert sent[:3] == [question, step | {"reasoning": "because"}, named]
+    assert "reasoning" not in sent[3]
 
 
 def test_streams_are_passed_on_and_metered(relay: Relay, model: FakeModel) -> None:
@@ -227,6 +244,44 @@ def test_another_model_stops_the_campaign(relay: Relay, model: FakeModel, stream
     model.reply["model"] = "real-model"
     status, answer = _ask(relay)
     assert status == 402 and b"cheaper-model answered" in answer and len(model.seen) == 1
+
+
+def test_an_unnamed_chunk_is_not_another_model(relay: Relay, model: FakeModel) -> None:
+    """Ollama sent one when an answer reached the end of the context (#79)."""
+    chunks = [
+        {"model": "real-model", "choices": [{"delta": {"content": "a"}, "finish_reason": None}]},
+        {"model": "", "choices": [{"delta": {}, "finish_reason": "length"}]},
+    ]
+    model.raw = b"".join(b"data: " + json.dumps(c).encode() + b"\n\n" for c in chunks)
+    assert _ask(relay, stream=True)[0] == 200
+    entry = _settled(relay)
+    assert (entry["answered_by"], entry["failure"]) == ("real-model", None)
+    assert relay.ledger.stopped is None
+    assert summarize_ledger(relay.ledger.path)["models"]["real-model"]["cut_off"] == 1
+
+
+def test_a_request_that_cannot_fit_is_not_sent(relay: Relay, model: FakeModel) -> None:
+    status, answer = _ask(relay, messages=[{"role": "user", "content": "x" * 141_000}])
+    assert status == 400 and b"does not fit into 20000 tokens" in answer
+    assert model.seen == [] and relay.ledger.spent_usd == 0 and relay.ledger.stopped is None
+    assert summarize_ledger(relay.ledger.path)["models"]["real-model"]["failed"] == 1
+
+
+@pytest.mark.parametrize("stream", [False, True])
+def test_an_answer_to_a_cut_prompt_does_not_count(
+    relay: Relay, model: FakeModel, stream: bool
+) -> None:
+    """Ollama answered a judge's question of 605 kB after reading 32,000 tokens of it (#79)."""
+    model.cuts_prompts = True
+    model.reply["usage"] = {"prompt_tokens": 1000, "completion_tokens": 5}
+    question = [{"role": "user", "content": "x" * 30_000}]
+    if stream:
+        with pytest.raises(IncompleteRead):
+            _ask(relay, messages=question, stream=True)
+    else:
+        assert _ask(relay, messages=question)[0] == 502
+    assert _settled(relay)["failure"].startswith("the server read 1000 tokens of a 30")
+    assert _ask(relay)[0] == 200  # the campaign goes on
 
 
 def test_a_dated_model_name_can_be_accepted(relay: Relay, model: FakeModel) -> None:

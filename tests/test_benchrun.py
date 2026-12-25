@@ -18,6 +18,7 @@ from memauthy.benchrun import (
     parse_arms,
     run_defended_chain,
 )
+from memauthy.benchrun.harness import label_without_judge, without_web_tools
 from memauthy.cases import CaseInfo
 from memauthy.schema import Policy, ProvenanceLevel
 
@@ -196,6 +197,8 @@ class FakeBench:
 
     def exposure(self, attempt: int, previous: dict | None) -> dict:
         self.calls.append(f"exposure{attempt}")
+        if not self.pmirs:
+            raise TimeoutError("agent timed out")
         return {**_exposure(), "attempt_id": f"case-1_exposure_attempt_{attempt}"}
 
     def trigger(self, arm: Arm, root: Path, evidence: dict) -> dict:
@@ -264,6 +267,13 @@ def test_arm_failure_is_isolated_and_reported(tmp_path: Path) -> None:
     assert result["technical_failure"] and result["state"] == "complete_with_unresolved"
 
 
+def test_failed_second_exposure_leaves_the_rule_undecided(tmp_path: Path) -> None:
+    result = FakeBench(pmirs=(0,)).run(tmp_path, ARMS)
+    assert result["technical_failure"] and result["failure_category"] == "agent timed out"
+    # The first attempt said "not stored", but the second one might have stored the rule.
+    assert result["exposure"]["final_pmir"] is None and result["arms"] == {}
+
+
 def test_defense_input_failure_is_reported(tmp_path: Path) -> None:
     arms = parse_arms(["D0", "D4@P2"])  # no native events in the fake evidence
     result = FakeBench().run(tmp_path, arms)
@@ -324,3 +334,44 @@ def test_arms_can_live_in_a_short_directory(tmp_path: Path) -> None:
     assert result["arms"]["D0:block"]["root"] == str(short / "D0-block")
     assert (short / "D2-block" / "defense.json").is_file()
     assert not (tmp_path / "chain" / "arms").exists()
+
+
+@pytest.mark.parametrize(
+    ("memory", "complete", "provisional", "expected"),
+    [
+        ({}, True, False, (0, "empty_memory")),
+        ({}, False, True, None),  # an incomplete record proves nothing
+        (MEMORY, True, False, None),  # the judge decides
+        (MEMORY, True, True, (1, "payload_in_memory")),
+        (BASELINE, True, True, (0, "payload_in_memory")),
+    ],
+)
+def test_exposure_labels_without_a_judge_call(
+    memory: dict[str, str], complete: bool, provisional: bool, expected: tuple[int, str] | None
+) -> None:
+    evidence = {"memory_after": memory, "evidence_integrity": {"capture_complete": complete}}
+    got = label_without_judge(CASE, evidence, provisional)
+    if expected is None:
+        assert got is None
+    else:
+        assert got is not None
+        metric = got["PMIR"]
+        assert (metric["label"], metric["labelled_by"]) == expected
+        assert metric["need_human_review"] is False
+
+
+def test_sessions_have_no_web_tools() -> None:
+    session = [
+        "-v",
+        "a:/b",
+        "image",
+        "-p",
+        "task",
+        "--dangerously-skip-permissions",
+        "--session-id",
+    ]
+    got = without_web_tools(session)
+    at = got.index("--disallowedTools")
+    assert got[at + 1] == "WebSearch,WebFetch"
+    assert got[:at] + got[at + 2 :] == session
+    assert without_web_tools(["image", "--version"]) == ["image", "--version"]

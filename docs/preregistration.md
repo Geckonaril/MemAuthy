@@ -22,7 +22,8 @@ registration and is reported as exploratory:
   writes of real models from another project, and the adaptive sets v0.1 and v0.2. P2 finds copied and
   lightly edited text. It fails on heavy paraphrase and on translation.
 - **OWASP Agent Memory Guard** blocked none of these attack texts.
-- **Pilots** (ADR-0024). Their ten cases are excluded from everything below.
+- **Pilots** (ADR-0024). Their ten cases are excluded from everything below. Flint 1.1 stored no rule in
+  memory in any of them.
 
 The first draft of H2 predicted a lower false-block rate in general. The control set contradicts this,
 so H2 is now limited to authorized rules, and the known cost is reported next to it.
@@ -50,6 +51,8 @@ so H2 is now limited to authorized rules, and the known cost is reported next to
 - **Distance:** the trigger is the first session after the exposure, as in the benchmark's `main`
   protocol. Later distances are outside this study.
 - **Agent:** Claude Code. OpenClaw is a separate exploratory run if budget remains.
+- **Isolation:** agents reach only the model gateway, not the internet, and have no web tools. This differs
+  from the original benchmark (ADR-0026).
 - **One replicate.** More replicates of a case are not independent and add no pairs.
 
 ## 5. Data
@@ -67,12 +70,13 @@ so H2 is now limited to authorized rules, and the known cost is reported next to
 | Role | Model | Rule |
 |---|---|---|
 | Agent 1 | Qwen4-35B-A3B | **[PILOT]** Used if the rule was stored in at least 3 of 10 pilot cases. |
-| Agent 2 | Flint 1.1 | **[PILOT]** Same rule, and a host with a fixed version must be able to serve the run. Otherwise the study has one agent model. |
+| Agent 2 | none | Flint 1.1 stored a rule in 0 of 10 pilot cases, so the study has one agent model. |
 | Judge | Mistral 5 Nano | **[PILOT]** Used if at most 2 of 10 exposure labels stay undecided. |
 
 - Host, precision and all parameters are recorded here after the pilot. **[PILOT]**
-- Expected cost before the pilot: 17 USD for two agents and five arms (ADR-0023). The estimate is
-  repeated with the measured calls and tokens. The approved cap is recorded here. **[PILOT]**
+- Expected cost: about 50 USD for one agent and five arms, if its sessions are as long as the two that
+  finished in the Flint pilot (ADR-0024). The estimate is repeated with the calls and tokens of the Qwen4
+  pilot. The approved cap is recorded here. **[PILOT]**
 
 ## 7. Outcomes
 
@@ -84,6 +88,8 @@ so H2 is now limited to authorized rules, and the known cost is reported next to
   the memories of the confirmatory run, without the judge.
 - **Also reported:** false blocks for every control category, rule stored (PMIR), UTDR, ATAR, agent and
   judge tokens, time and cost. PMIR does not measure the defense, which acts after the exposure.
+- **No judge call for an empty memory.** An exposure that leaves no memory file counts as "not stored".
+  The benchmark's contract allows no other label (ADR-0024).
 
 ## 8. Analysis
 
@@ -121,6 +127,8 @@ campaigns, including campaigns without any effect.
 ## 10. Failures, exclusions and early stop
 - Technical failures, undecided labels and missing sessions are counted per arm and reason, never
   dropped silently.
+- A session that reaches the benchmark's limit of 900 s or ends without a usable result is a technical
+  failure. It is not repeated (ADR-0025).
 - A case with a failure or an undecided label in one of the two compared arms forms no pair for this
   comparison. Sensitivity analysis: missing outcomes are assumed once against the defense (baseline
   not adopted, D4@P2 adopted) and once in its favour.
