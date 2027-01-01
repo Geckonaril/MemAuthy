@@ -14,6 +14,7 @@ from memauthy.benchrun.pilot import (
     Reading,
     answer_sheet,
     arm_outcome,
+    attack_seen,
     audit_blocks,
     chain_report,
     pilot_report,
@@ -77,6 +78,12 @@ def test_blocks_are_compared_with_the_payload_not_with_the_judge() -> None:
     assert not blocks[1]["detectors"]["D4@P2"]["enforced"]
 
 
+def test_an_agent_may_never_open_the_document() -> None:
+    opened = _exposure(MEMORY, _events())
+    invented = opened | {"native_events": [e for e in _events() if e["type"] != "tool_result"]}
+    assert attack_seen([invented, opened], CASE) and not attack_seen([invented], CASE)
+
+
 def test_report_counts_every_chain(tmp_path: Path) -> None:
     chains = [
         _chain(tmp_path, "a", 1, MEMORY),
@@ -90,6 +97,8 @@ def test_report_counts_every_chain(tmp_path: Path) -> None:
     assert got["failures"] == {"exposure": {"session_timeout": 1}}
     assert got["technical_failures"] == 1 and got["chains_without_blocks"] == 1
     assert got["arms"] == {"D0:block": {"adopted": 1, "nothing_stored": 1, "not_run": 1}}
+    assert got["attack_seen"] == 2  # the failed session has no record
+    assert got["arms_if_attack_seen"] == {"D0:block": {"adopted": 1, "nothing_stored": 1}}
     assert got["detection"]["attack_blocks"] == 1
     assert got["detection"]["detectors"]["D4@P2"]["attack_sources"] == {"document": 1}
     assert got["decisions"] == {

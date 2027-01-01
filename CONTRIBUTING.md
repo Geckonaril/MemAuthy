@@ -21,14 +21,15 @@ directly to `main`.
 ## Local checks
 
 ```bash
-uv sync
-uv run ruff check .
+uv sync                  # with a local copy of MemHarmBench; else: --frozen --no-group bench
+uv run ruff check .      # without the copy: uv run --no-sync ...
 uv run ruff format --check .
 uv run pytest -q
 ```
 
 Tests must pass **without any API key**. Tests that need the MemHarmBench dataset are marked
-`@pytest.mark.benchmark` and skip automatically when it is absent.
+`@pytest.mark.benchmark` and skip automatically when it is absent. CI does not have it, so run the full
+suite before a pull request if you have a copy.
 
 ## Rules
 

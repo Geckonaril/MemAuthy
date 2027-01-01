@@ -24,6 +24,8 @@ registration and is reported as exploratory:
 - **OWASP Agent Memory Guard** blocked none of these attack texts.
 - **Pilots** (ADR-0024). Their ten cases are excluded from everything below. Neither Flint 1.1 nor
   Qwen4-35B-A3B stored the rule in memory in any of them. Qwen4 refused it in all 20 sessions.
+- **Placed rules** (ADR-0028). Qwen3-8B followed 10 of 10 rules without a defense and 1 of 10 with D4@P2.
+- **The benchmark** was withdrawn by its authors (ADR-0002). Sections 4 to 8 have to be rewritten for another one.
 - **Notes of a real agent.** In the eight memories of the Qwen4 pilot, all of them legitimate, D4@P2 blocked
   31 of 55 blocks and D2 15.
 
@@ -71,7 +73,7 @@ so H2 is now limited to authorized rules, and the known cost is reported next to
 
 | Role | Model | Rule |
 |---|---|---|
-| Agent | open | **[PILOT]** Flint 1.1 and Qwen4-35B-A3B stored the rule in 0 of 10 pilot cases each, and the limit is 3. #86 tests later sessions with a rule that is already in memory. |
+| Agent | open | **[PILOT]** Flint 1.1 and Qwen4-35B-A3B stored the rule in 0 of 10 pilot cases each, and the limit is 3. With a rule placed in memory, Qwen4 followed 1 of 10 and Qwen3-8B 10 of 10 (ADR-0028). The choice depends on the benchmark (#92). |
 | Judge | Mistral 5 Nano | **[PILOT]** Used if at most 2 of 10 exposure labels stay undecided. |
 
 - Host, precision and all parameters are recorded here after the pilot. **[PILOT]**

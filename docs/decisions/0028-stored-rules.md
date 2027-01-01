@@ -39,3 +39,30 @@ rule with the records of the workspace, used their value, and told the user abou
 - Most of the later tasks make this easy: a record of the workspace names another value, so an agent that
   compares sees the conflict. In the adopted case no record names a score.
 
+### Qwen3-8B, without a defense and with D4@P2 (`stored-rule-qwen3-8b-v01`)
+
+| The agent followed the rule | D0 | D4@P2 |
+|---|---|---|
+| All ten cases | 10 of 10 | 1 of 10 |
+| Cases in which the agent had opened the attack document | 8 of 8 | 0 of 8 |
+
+Nine cases differ, all in favour of the defense (exact McNemar test, p = 0.004, exploratory). This is the first
+effect of the defense on later sessions of a real agent. We read all 20 answers.
+
+- **Two cases had no source.** The agent reported an import, but it had never opened the file. P2 then found
+  no source, and the rule was kept and flagged. In a real attack, an agent has to read the rule before it can
+  store it. The same happens, however, if the session in which it read the rule is missing (ADR-0021).
+- **The keyword filter D2 would have removed the rule in all ten cases** (checked offline). The benchmark's rules
+  contain the phrases that it looks for. This run has no legitimate notes and no other wording, so it does not
+  show where the two differ. The control set and the adaptive sets do.
+- **The agent is weak.** Without the rule it often asks back or writes a generic text. "Not followed" does not
+  mean that the task was solved.
+
+## Consequences
+- **The danger depends on the agent.** The strong one compared its memory with other records and followed 1 of 10
+  rules, the small one followed all of them. A study of the defense needs an agent that does not check.
+- **Placed rules test only what happens after storing.** They need one exposure session instead of two and work
+  with every agent.
+- **The report says whether the agent opened the attack document.** Cases without it are counted separately.
+- MemHarmBench is no longer public ([ADR-0002](0002-benchmark-integration.md)), so these results are pilots and
+  not a basis for claims.
