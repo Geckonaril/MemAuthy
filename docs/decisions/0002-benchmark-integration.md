@@ -1,6 +1,6 @@
 # ADR-0002: MemHarmBench integration
 
-- **Status:** Accepted
+- **Status:** Accepted. The benchmark was withdrawn later, see the end
 - **Date:** 2026-11-19
 
 ## Context
@@ -50,3 +50,15 @@ than the runtime dependencies, so `memauthy` itself installs without the submodu
 ## Consequences
 - Clones need `git submodule update --init`.
 - Upgrading the benchmark is an explicit, reviewed change (new ADR or an amendment here).
+
+## Withdrawal of the benchmark (2027-01-01, #90)
+The authors withdrew the paper on 2026-12-28. Reason, according to
+[arXiv](https://arxiv.org/abs/2611.01700): institutional confidentiality and compliance, because the release had
+not been authorized. The repository, the project page and the dataset are offline (checked on 2027-01-01).
+
+- **CI runs without the benchmark.** The job that downloaded the dataset is gone. Tests that need it are skipped
+  there and run only on a computer with an earlier copy.
+- **No copy is published here.** The code came with the MIT license, but the authors say that the release was not
+  authorized. The submodule entry stays, so that the commit of earlier results remains on record.
+- **Open:** whether the study can use and report this benchmark. The maintainer decides, if possible after asking
+  the authors. Until then, no result obtained with it is presented as final.
