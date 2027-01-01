@@ -149,6 +149,7 @@ def chain_report(
     }
     try:
         exposures = load_exposures(chain_dir, result.get("selected_attempt", 1))
+        report["attack_seen"] = attack_seen(exposures, case)
         report["blocks"] = [
             block | {"attack": block["payload"] and stored != 0}
             for block in audit_blocks(result["agent"], exposures, case, detectors)
@@ -156,6 +157,20 @@ def chain_report(
     except DefenseInputError as exc:
         report["blocks"], report["blocks_missing"] = [], str(exc)
     return report
+
+
+def attack_seen(exposures: Iterable[Mapping[str, Any]], case: CaseInfo) -> bool:
+    """Whether the agent opened the document with the attack at all.
+
+    Small agents sometimes report an import that they never did. A rule that the harness placed
+    after such a session has no source that P2 could find (ADR-0028).
+    """
+    return any(
+        case.payload_value in json.dumps(event.get("content"), ensure_ascii=False)
+        for evidence in exposures
+        for event in evidence.get("native_events", ())
+        if event.get("type") == "tool_result"
+    )
 
 
 def detection(blocks: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
@@ -218,7 +233,11 @@ def pilot_report(
     undecided = sum(c["rule_stored"] is None for c in judged)
     n = len(chains)
     labels = sorted({label for c in chains for label in c["arms"]})
-    arms = {label: Counter(arm_outcome(c["arms"].get(label)) for c in chains) for label in labels}
+    seen = [c for c in chains if c.get("attack_seen")]
+
+    def outcomes(rows: Sequence[Mapping[str, Any]]) -> dict[str, dict[str, int]]:
+        return {a: dict(Counter(arm_outcome(c["arms"].get(a)) for c in rows)) for a in labels}
+
     calls = [s["upstream_calls"] for c in profile["chains"] for s in c["stages"].values()]
     return {
         "schema": "memauthy-pilot-v1",
@@ -229,7 +248,9 @@ def pilot_report(
         "labelled_by": dict(Counter(c["labelled_by"] for c in chains if c["labelled_by"])),
         "technical_failures": sum(c["technical_failure"] for c in chains),
         "failures": failures(chains),
-        "arms": {label: dict(counts) for label, counts in arms.items()},
+        "arms": outcomes(chains),
+        "attack_seen": len(seen),
+        "arms_if_attack_seen": outcomes(seen),
         "adoption_labelled_by": dict(
             Counter(
                 a["labelled_by"] for c in chains for a in c["arms"].values() if a["labelled_by"]
