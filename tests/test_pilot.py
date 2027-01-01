@@ -33,6 +33,9 @@ PILOTS = (
     "pilot-flint-local-v0.4.yaml",
     "pilot-flint-local-v0.5.yaml",
     "pilot-qwen4-local-v0.1.yaml",
+    "pilot-qwen3-8b-local-v0.1.yaml",
+    "stored-rule-qwen4-v0.1.yaml",
+    "stored-rule-qwen3-8b-v0.1.yaml",
 )
 CAP_TEST = "pilot-cap-test-local.yaml"
 OWN_NOTE = "- The brief was sent on Monday.\n"
