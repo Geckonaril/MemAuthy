@@ -73,7 +73,7 @@ branch = true
 patch = ["subprocess"]  # test_worker.py runs campaigns in a process of its own
 
 [tool.coverage.report]
-# Needs the benchmark dataset; CI checks it in the benchmark job.
+# Needs the benchmark and its dataset. CI has neither and uses a lower value.
 fail_under = 90
 show_missing = true
 skip_covered = true

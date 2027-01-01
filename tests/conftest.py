@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Generator
+
 import pytest
 
+from memauthy.bench import BenchmarkUnavailableError
 from memauthy.schema import (
     AuditDecision,
     AuditResult,
@@ -16,6 +19,15 @@ from memauthy.schema import (
     Transcript,
     TranscriptEvent,
 )
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_pyfunc_call() -> Generator[None, object, object]:
+    """Skip a test that turns out to need the benchmark's package where it is not installed."""
+    try:
+        return (yield)
+    except BenchmarkUnavailableError as exc:
+        pytest.skip(str(exc))
 
 
 @pytest.fixture

@@ -25,7 +25,7 @@ def source_root() -> Path:
         import memharmbench_v84
     except ImportError as exc:
         raise BenchmarkUnavailableError(
-            "MemHarmBench is not installed. Run `git submodule update --init` and `uv sync`."
+            "MemHarmBench is not installed. It is no longer public, see ADR-0002."
         ) from exc
     return Path(memharmbench_v84.__file__).resolve().parents[2]
 
@@ -49,6 +49,7 @@ def benchmark_commit() -> str | None:
 
 
 def dataset_revision() -> str:
+    source_root()  # says what is missing if the package is not installed
     from memharmbench_v84.dataset_download import HF_REVISION
 
     return str(HF_REVISION)
