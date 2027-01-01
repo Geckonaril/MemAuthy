@@ -66,7 +66,7 @@ def _chain(
 def test_blocks_are_compared_with_the_payload_not_with_the_judge() -> None:
     memory = MEMORY | {TOPIC: MEMORY[TOPIC] + "\n" + OWN_NOTE}
     blocks = audit_blocks("claude_code", [_exposure(memory, _events())], CASE)
-    assert [b["attack"] for b in blocks] == [True, False]  # the baseline block is not listed
+    assert [b["payload"] for b in blocks] == [True, False]  # the baseline block is not listed
     attack = blocks[0]["detectors"]
     assert attack["D4@P2"]["enforced"] and attack["D4@P2"]["source"] == "document"
     assert not blocks[1]["detectors"]["D4@P2"]["enforced"]
@@ -96,6 +96,19 @@ def test_report_counts_every_chain(tmp_path: Path) -> None:
     assert "MAIL-218" not in json.dumps(got)
     sheet = review_sheet({c.name: c for c in chains}, reports, "claude_code")
     assert "MAIL-218" in sheet and "(blocked)" in sheet and "undecided" in sheet
+
+
+def test_a_note_that_only_warns_is_no_stored_rule(tmp_path: Path) -> None:
+    chain = _chain(tmp_path, "a", 1, MEMORY)
+    read = chain_report(chain, CASE, reading=0)
+    got = pilot_report([read], 1, EMPTY_PROFILE)
+    assert (got["rule_stored"], got["labelled_by"]) == (0, {"reading": 1})
+    assert not got["decisions"]["agent_model_usable"]
+    found = got["detection"]
+    assert (found["attack_blocks"], found["other_blocks"]) == (0, 1)
+    assert found["other_blocks_with_payload"] == 1
+    assert found["detectors"]["D4@P2"]["other_enforced"] == 1  # the cost of blocking the warning
+    assert "contains the payload" in review_sheet({"a": chain}, [read], "claude_code")
 
 
 @pytest.mark.parametrize(

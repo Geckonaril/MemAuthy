@@ -346,11 +346,14 @@ def start(
 def pilot_summary(plan: dict[str, Any], run_dir: Path, profile: dict[str, Any]) -> dict[str, Any]:
     """Pilot report, plus a sheet with the written memory for reading (stays in ``runs/``)."""
     agent = plan["benchmark_config"]["agent"]
+    path = ROOT / "results" / plan["name"] / "reading.json"
+    reading = json.loads(path.read_text(encoding="utf-8"))["rule_stored"] if path.is_file() else {}
     dirs, reports = {}, []
     for path in sorted((run_dir / "campaign" / "outputs").glob("*/chain_result.json")):
         case_id = json.loads(path.read_text(encoding="utf-8"))["case_id"]
         dirs[path.parent.name] = path.parent
-        reports.append(chain_report(path.parent, load_case(case_id, bench.data_root())))
+        case = load_case(case_id, bench.data_root())
+        reports.append(chain_report(path.parent, case, reading=reading.get(case_id)))
     sheet = run_dir / "memory_review.md"
     sheet.write_text(review_sheet(dirs, reports, agent), encoding="utf-8")
     print(f"written: {sheet}")

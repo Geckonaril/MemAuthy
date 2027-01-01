@@ -27,6 +27,7 @@ results/*
 results/*/*
 !results/*/summary*.json
 !results/*/summary*.md
+!results/*/reading.json
 !results/*/cost.json
 !results/*/manifest.json
 
