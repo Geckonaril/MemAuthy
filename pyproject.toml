@@ -72,7 +72,7 @@ source = ["memauthy"]
 branch = true
 
 [tool.coverage.report]
-# Needs the benchmark dataset; CI checks it in the benchmark job.
+# Needs the benchmark and its dataset. CI has neither and uses a lower value.
 fail_under = 90
 show_missing = true
 skip_covered = true
