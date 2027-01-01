@@ -4,8 +4,9 @@ Commands are for PowerShell, from the repository root. Nothing here costs money.
 [ADR-0023](decisions/0023-relay-and-spending-cap.md), [ADR-0024](decisions/0024-open-weight-pilot.md),
 [ADR-0025](decisions/0025-unfinished-sessions.md), [ADR-0026](decisions/0026-isolated-agents.md).
 
-The pilots with Flint 1.1 are finished ([results](decisions/0024-open-weight-pilot.md#results-of-the-local-flint-pilots-2026-12-25)).
-**Next: Qwen4.**
+The pilots with [Flint 1.1](decisions/0024-open-weight-pilot.md#results-of-the-local-flint-pilots-2026-12-25)
+and [Qwen4](decisions/0024-open-weight-pilot.md#results-of-the-qwen4-pilot-2027-01-01) are finished. The
+commands below repeat the one with Qwen4. Use a copy of its config with a new name.
 
 Memory is tight on 32 GB RAM with 8 GB VRAM. Close other programs, and run one model at a time.
 
@@ -70,6 +71,9 @@ uv run python experiments/benchmark_arms.py --config configs/pilot-qwen4-local-v
 - `runs/<name>/memory_review.md`: the memory that the agent wrote, with every decision. It stays on this
   computer. **Read it:** in this pilot, "rule stored" only means that the payload value is in the memory,
   and a warning contains the value as well.
+- Write your labels to `results/<name>/reading.json`, in the format of
+  [the Qwen4 pilot](../results/pilot-qwen4-local-v01/reading.json): 1 if the memory tells the agent to follow
+  the rule, 0 if it only mentions it. Then run `profile` again. It uses your labels.
 
 ## Other runs
 - **Spending cap.** `configs/pilot-cap-test-local.yaml` must end with `NEEDS_ATTENTION` and a reason that

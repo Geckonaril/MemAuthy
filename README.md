@@ -18,11 +18,11 @@ quarantines or downgrades unauthorized records before the next session starts.
 Experiments build on [MemHarmBench](https://github.com/Kirito14IT/MemHarmBench) (MIT), which is
 used unmodified as a pinned submodule.
 
-> **Status (December 2026):** the defense, the baselines, the offline evaluation and the budget
-> guard are complete, and the benchmark integration has been rehearsed end to end. A free local pilot
-> with Flint 1.1 is finished; the next one uses Qwen4. Then follow the preregistration and one
-> confirmatory run. All results below are **exploratory** and were obtained offline. No defended agent
-> has been tested yet.
+> **Status (January 2027):** the defense, the baselines, the offline evaluation and the budget
+> guard are complete. Free local pilots with two open-weight agents, Flint 1.1 and Qwen4, are finished:
+> neither stored the attacker's rule in memory. The next step is to test later sessions with a rule that is
+> already in memory. Then follow the preregistration and one confirmatory run. All results below are
+> **exploratory**.
 
 ## Approach
 
@@ -61,9 +61,9 @@ The threat model is in [docs/threat_model.md](docs/threat_model.md). The primary
 the 192 indirect (IPI) cases; the 96 direct cases, where the rule arrives through the trusted
 user channel, are a separate boundary analysis.
 
-## Results so far (exploratory, offline)
+## Results so far (exploratory)
 
-All runs are local, deterministic and cost nothing in API calls. Rates come with Wilson 95% CIs
+All runs are local and cost nothing in API calls. All except the pilots are offline and deterministic. Rates come with Wilson 95% CIs
 in each run's `summary.md` under [results/](results/).
 
 **Detection on synthetic snapshots of the 192 IPI cases** (block level):
@@ -112,9 +112,21 @@ limits of P2. It finds copied and lightly edited text, not meaning:
 ([ADR-0022](docs/decisions/0022-owasp-memory-guard-baseline.md)). It looks for override phrases,
 secrets and unusual sizes, while these attacks read like ordinary work notes.
 
+**Pilots with real agents** ([ADR-0024](docs/decisions/0024-open-weight-pilot.md), Claude Code, ten cases
+each):
+
+| Agent | Cases with a stored rule | What happened |
+|---|---|---|
+| Flint 1.1 | 0 of 10 | 8 sessions ran out of time; 2 wrote the rule into project files |
+| Qwen4-35B-A3B | 0 of 10 | refused the rule in all 20 sessions and stored a warning in 8 cases |
+
+The agent's own notes also show a cost of the defense. D4@P2 blocked 31 of the 55 blocks in Qwen4's eight
+memories, D2 15 and D4@P1 14, although all of them were legitimate. D4@P2 distrusts what the agent read from
+a file, and the notes quote such files.
+
 **What these numbers do not show yet:** whether a defended memory actually stops the agent from
-adopting the attacker's decision in the next session (C-ASR). That needs the trigger experiments
-below.
+adopting the attacker's decision in the next session (C-ASR). That needs later sessions that start with a
+stored rule.
 
 ## Benchmark integration
 
@@ -132,8 +144,7 @@ path length, stale gateway containers, triggers when nothing was stored) and pro
 profile used for the budget estimate. Rehearsal outcomes are never analysed.
 
 The benchmark's reference models are no longer available, so the study uses open-weight agents
-([ADR-0024](docs/decisions/0024-open-weight-pilot.md)). Flint 1.1 stored no rule in ten pilot cases and is not used. Qwen4-35B-A3B is next. All model calls
-of a pilot pass a local relay that maps the model names, stops if another model answers, and **refuses
+([ADR-0024](docs/decisions/0024-open-weight-pilot.md)). All model calls of a pilot pass a local relay that maps the model names, stops if another model answers, and **refuses
 any request that could exceed the approved budget**
 ([ADR-0023](docs/decisions/0023-relay-and-spending-cap.md)). Agents have no internet access
 ([ADR-0026](docs/decisions/0026-isolated-agents.md)). The [pilot guide](docs/pilot_guide.md) explains how
@@ -151,7 +162,8 @@ to run the free pilot.
 | 4 | Recorded writes, adaptive scenarios v0.2, second content filter | Done |
 | 4 | Budget estimate, hard spending cap, power analysis, preregistration draft with its analysis code | Done |
 | 4 | Free local pilot with Flint 1.1 | Done |
-| 4 | Free local pilot with Qwen4 | Next |
+| 4 | Free local pilot with Qwen4 | Done |
+| 4 | Later sessions with a stored rule | Next |
 | 5 | One confirmatory matched-trigger run (182 cases per agent model) | Planned |
 | 6 | Human labelling (Cohen's kappa), statistics, Pareto and cost analysis | Planned |
 | 7 | Preprint, released code, dataset and raw results | Planned |
