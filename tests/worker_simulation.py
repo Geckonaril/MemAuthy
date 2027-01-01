@@ -81,6 +81,7 @@ class Simulation:
         case, stage, key = self.session_of(adapter)
         self.sessions.append(key)
         assert arguments[arguments.index("--disallowedTools") + 1] == "WebSearch,WebFetch"
+        assert "CLAUDE_CODE_ATTRIBUTION_HEADER=0" in arguments
         event = self.script.get(key, "works")
         if event == "docker_down":
             self.docker_running = False
@@ -189,7 +190,7 @@ def main() -> None:
     adapter._run_container = lambda self, arguments, **kw: simulation.container(
         self, arguments, **kw
     )
-    launcher.harness.deny_web_tools()  # again, because the line above replaced the first one
+    launcher.harness.adapt_sessions()  # again, because the line above replaced the first one
     adapter.cleanup_orphan_containers = lambda self: simulation.clean_up(self)
     gateway_setup.start = lambda: {"ready": True}
     gateway_setup.command = simulation.docker

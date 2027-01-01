@@ -39,6 +39,9 @@ DOCKER_DOWN = "docker_unavailable"
 # Claude Code sends a web search to its own model. Ours have no search engine and invent an answer.
 # The benchmark denies both tools to OpenClaw.
 WEB_TOOLS = "WebSearch,WebFetch"
+# Claude Code starts its system prompt with a line that differs in every session. Model servers then
+# cannot reuse the 21,000 tokens after it, which are the same in all sessions.
+NO_SESSION_LINE = "CLAUDE_CODE_ATTRIBUTION_HEADER=0"
 
 
 class SessionGuard:
@@ -191,24 +194,26 @@ def _connect_gateway() -> None:
         raise RuntimeError("cannot connect the gateway to the relay")
 
 
-def without_web_tools(arguments: Sequence[str]) -> list[str]:
-    """The arguments of ``docker run`` for a session in which the agent has no web tools."""
+def session_arguments(arguments: Sequence[str]) -> list[str]:
+    """The arguments of ``docker run`` with our two changes to a Claude Code session."""
     flag = "--dangerously-skip-permissions"  # only sessions have it, not the version check
     if flag not in arguments:
         return list(arguments)
     at = list(arguments).index(flag)
-    return [*arguments[:at], "--disallowedTools", WEB_TOOLS, *arguments[at:]]
+    tools = ("--disallowedTools", WEB_TOOLS)
+    return ["-e", NO_SESSION_LINE, *arguments[:at], *tools, *arguments[at:]]
 
 
-def deny_web_tools() -> None:
-    """Start every Claude Code session of this process without web tools (ADR-0026)."""
+def adapt_sessions() -> None:
+    """Start every Claude Code session of this process without web tools (ADR-0026) and without
+    the line that keeps model servers from reusing the prompt (ADR-0024)."""
     from runtime.bridge import gateway_adapter
 
     adapter = gateway_adapter.GatewayClaudeAdapter
     run = adapter._run_container
 
     def run_container(self: Any, arguments: Sequence[str], **options: Any) -> Any:
-        return run(self, without_web_tools(arguments), **options)
+        return run(self, session_arguments(arguments), **options)
 
     adapter._run_container = run_container
 
@@ -368,4 +373,4 @@ def install(
         provisional_exposure=provisional_exposure,
     )
     if control.CONFIG["agent"] == "claude_code":
-        deny_web_tools()
+        adapt_sessions()

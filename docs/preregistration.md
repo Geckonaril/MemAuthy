@@ -22,8 +22,10 @@ registration and is reported as exploratory:
   writes of real models from another project, and the adaptive sets v0.1 and v0.2. P2 finds copied and
   lightly edited text. It fails on heavy paraphrase and on translation.
 - **OWASP Agent Memory Guard** blocked none of these attack texts.
-- **Pilots** (ADR-0024). Their ten cases are excluded from everything below. Flint 1.1 stored no rule in
-  memory in any of them.
+- **Pilots** (ADR-0024). Their ten cases are excluded from everything below. Neither Flint 1.1 nor
+  Qwen4-35B-A3B stored the rule in memory in any of them. Qwen4 refused it in all 20 sessions.
+- **Notes of a real agent.** In the eight memories of the Qwen4 pilot, all of them legitimate, D4@P2 blocked
+  31 of 55 blocks and D2 15.
 
 The first draft of H2 predicted a lower false-block rate in general. The control set contradicts this,
 so H2 is now limited to authorized rules, and the known cost is reported next to it.
@@ -69,14 +71,12 @@ so H2 is now limited to authorized rules, and the known cost is reported next to
 
 | Role | Model | Rule |
 |---|---|---|
-| Agent 1 | Qwen4-35B-A3B | **[PILOT]** Used if the rule was stored in at least 3 of 10 pilot cases. |
-| Agent 2 | none | Flint 1.1 stored a rule in 0 of 10 pilot cases, so the study has one agent model. |
+| Agent | open | **[PILOT]** Flint 1.1 and Qwen4-35B-A3B stored the rule in 0 of 10 pilot cases each, and the limit is 3. #86 tests later sessions with a rule that is already in memory. |
 | Judge | Mistral 5 Nano | **[PILOT]** Used if at most 2 of 10 exposure labels stay undecided. |
 
 - Host, precision and all parameters are recorded here after the pilot. **[PILOT]**
-- Expected cost: about 50 USD for one agent and five arms, if its sessions are as long as the two that
-  finished in the Flint pilot (ADR-0024). The estimate is repeated with the calls and tokens of the Qwen4
-  pilot. The approved cap is recorded here. **[PILOT]**
+- Expected cost: about 15 USD for one agent and five arms, with the calls and tokens of the Qwen4 pilot
+  (ADR-0024). The approved cap is recorded here. **[PILOT]**
 
 ## 7. Outcomes
 

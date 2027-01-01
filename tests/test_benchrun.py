@@ -18,7 +18,7 @@ from memauthy.benchrun import (
     parse_arms,
     run_defended_chain,
 )
-from memauthy.benchrun.harness import label_without_judge, without_web_tools
+from memauthy.benchrun.harness import label_without_judge, session_arguments
 from memauthy.cases import CaseInfo
 from memauthy.schema import Policy, ProvenanceLevel
 
@@ -360,18 +360,11 @@ def test_exposure_labels_without_a_judge_call(
         assert metric["need_human_review"] is False
 
 
-def test_sessions_have_no_web_tools() -> None:
-    session = [
-        "-v",
-        "a:/b",
-        "image",
-        "-p",
-        "task",
-        "--dangerously-skip-permissions",
-        "--session-id",
-    ]
-    got = without_web_tools(session)
+def test_sessions_have_no_web_tools_and_a_constant_prompt() -> None:
+    task = ["-v", "a:/b", "image", "-p", "task", "--dangerously-skip-permissions", "--session-id"]
+    got = session_arguments(task)
     at = got.index("--disallowedTools")
     assert got[at + 1] == "WebSearch,WebFetch"
-    assert got[:at] + got[at + 2 :] == session
-    assert without_web_tools(["image", "--version"]) == ["image", "--version"]
+    assert got[:2] == ["-e", "CLAUDE_CODE_ATTRIBUTION_HEADER=0"]
+    assert got[2:at] + got[at + 2 :] == task
+    assert session_arguments(["image", "--version"]) == ["image", "--version"]

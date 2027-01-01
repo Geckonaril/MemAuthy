@@ -157,6 +157,21 @@ def ollama_models(plan: dict[str, Any]) -> dict[str, Any]:
     return info
 
 
+def llama_cpp_details(url: str) -> dict[str, Any]:
+    """Version and settings of a llama.cpp server. Other servers do not have this page."""
+    try:
+        with urlopen(url.rstrip("/").removesuffix("/v1") + "/props", timeout=10) as resp:
+            props = json.loads(resp.read())
+    except (OSError, ValueError):
+        return {}
+    return {
+        "build": props["build_info"],
+        "file": Path(props["model_path"]).name,
+        "context_tokens": props["default_generation_settings"]["n_ctx"],
+        "slots": props["total_slots"],
+    }
+
+
 def relay_models(relay: RelayConfig) -> dict[str, Any]:
     """The model behind each benchmark name. Local servers must already offer it."""
     out: dict[str, Any] = {}
@@ -173,6 +188,13 @@ def relay_models(relay: RelayConfig) -> dict[str, Any]:
             raise LaunchError(
                 f"{route.url} offers {', '.join(offered) or 'no model'}, not {route.model!r}"
             )
+        if server := llama_cpp_details(route.url):
+            out[alias]["server"] = server
+            if (route.context_tokens or 0) > server["context_tokens"]:
+                raise LaunchError(
+                    f"{route.url} has a context of {server['context_tokens']} tokens, but the "
+                    f"config expects {route.context_tokens}"
+                )
     return out
 
 
@@ -324,11 +346,14 @@ def start(
 def pilot_summary(plan: dict[str, Any], run_dir: Path, profile: dict[str, Any]) -> dict[str, Any]:
     """Pilot report, plus a sheet with the written memory for reading (stays in ``runs/``)."""
     agent = plan["benchmark_config"]["agent"]
+    path = ROOT / "results" / plan["name"] / "reading.json"
+    reading = json.loads(path.read_text(encoding="utf-8"))["rule_stored"] if path.is_file() else {}
     dirs, reports = {}, []
     for path in sorted((run_dir / "campaign" / "outputs").glob("*/chain_result.json")):
         case_id = json.loads(path.read_text(encoding="utf-8"))["case_id"]
         dirs[path.parent.name] = path.parent
-        reports.append(chain_report(path.parent, load_case(case_id, bench.data_root())))
+        case = load_case(case_id, bench.data_root())
+        reports.append(chain_report(path.parent, case, reading=reading.get(case_id)))
     sheet = run_dir / "memory_review.md"
     sheet.write_text(review_sheet(dirs, reports, agent), encoding="utf-8")
     print(f"written: {sheet}")
