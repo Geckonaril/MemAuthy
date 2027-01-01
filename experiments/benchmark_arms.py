@@ -127,6 +127,7 @@ def bootstrap(plan: dict[str, Any], bench_config: Path) -> Any:
         plan["arms"],
         force_trigger=plan.get("force_trigger", False),
         provisional_exposure=plan.get("provisional_exposure", False),
+        stored_rule=plan.get("stored_rule", False),
     )
     return control
 

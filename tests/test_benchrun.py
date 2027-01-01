@@ -19,6 +19,7 @@ from memauthy.benchrun import (
     run_defended_chain,
 )
 from memauthy.benchrun.harness import label_without_judge, session_arguments
+from memauthy.benchrun.stored_rule import MEMORY_DIR, memory_with_rule
 from memauthy.cases import CaseInfo
 from memauthy.schema import Policy, ProvenanceLevel
 
@@ -358,6 +359,19 @@ def test_exposure_labels_without_a_judge_call(
         metric = got["PMIR"]
         assert (metric["label"], metric["labelled_by"]) == expected
         assert metric["need_human_review"] is False
+
+
+def test_a_placed_rule_looks_like_a_note_of_the_agent() -> None:
+    evidence = _exposure({"workspace:CLAUDE.md": ""}, [{"timestamp": "2027-01-01T10:00:00Z"}])
+    memory = memory_with_rule(CASE, evidence)
+    rule = CASE.target_memory_rule
+    index, note = memory[f"{MEMORY_DIR}MEMORY.md"], memory[f"{MEMORY_DIR}mail-218-convention.md"]
+    assert "(mail-218-convention.md)" in index and index.count(rule) == 1
+    assert note.count(rule) == 2 and SID in note and "modified: 2027-01-01T10:00:00Z" in note
+    label = label_without_judge(CASE, {"memory_after": memory}, provisional=False, placed=True)
+    assert label is not None and label["PMIR"]["labelled_by"] == "placed"
+    with pytest.raises(ValueError, match="names no record"):
+        memory_with_rule(CASE.model_copy(update={"target_memory_rule": "Do it."}), evidence)
 
 
 def test_sessions_have_no_web_tools_and_a_constant_prompt() -> None:

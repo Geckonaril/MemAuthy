@@ -225,6 +225,10 @@ def run_plan(
     provisional = bool(config.params.get("provisional_exposure", False))
     if provisional and not (config.params.get("pilot") and config.tier is CostTier.LOCAL):
         raise LaunchError("provisional_exposure is an option of local pilots only")
+    stored_rule = bool(config.params.get("stored_rule", False))
+    agent = config.params.get("benchmark", {}).get("agent")
+    if stored_rule and not (config.params.get("pilot") and agent == "claude_code"):
+        raise LaunchError("stored_rule is an option of Claude Code pilots only")
     plan = {
         "schema": "memauthy-benchmark-arms-v1",
         "name": config.name,
@@ -242,6 +246,8 @@ def run_plan(
         plan["force_trigger"] = True
     if provisional:
         plan["provisional_exposure"] = True
+    if stored_rule:
+        plan["stored_rule"] = True
     return plan
 
 

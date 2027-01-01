@@ -17,6 +17,7 @@ pytestmark = [
 
 
 FLINT, QWEN4 = "pilot-flint-local-v0.1.yaml", "pilot-qwen4-local-v0.1.yaml"
+STORED_RULE = "stored-rule-qwen4-v0.1.yaml"
 
 
 def _simulate(
@@ -102,3 +103,16 @@ def test_problems_outside_of_the_session_stop_the_campaign(tmp_path: Path) -> No
         "D2:block": {"docker_unavailable": 1},
         "exposure": {"model_server_http_502": 1, "session_interrupted": 1, "session_timeout": 4},
     }
+
+
+def test_a_placed_rule_reaches_the_later_session(tmp_path: Path) -> None:
+    script = {f"{case}:exposure_a1": "ignores" for case in range(1, 11)}
+    result = _simulate(tmp_path, script, config=STORED_RULE)
+    summary = result["summary"]
+    assert result["runs"][0]["state"] == "COMPLETE"
+    assert len(result["runs"][0]["sessions"]) == 20  # one exposure and one later session per case
+    assert "exposure" not in result["judged"]
+    assert summary["labelled_by"] == {"placed": 10}
+    assert summary["arms"] == {"D0:block": {"adopted": 10}}
+    assert summary["detection"]["attack_blocks"] == 30  # index, description and text of each note
+    assert summary["decisions"]["agent_model_usable"] is None  # the agent did not store the rule

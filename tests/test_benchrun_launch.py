@@ -249,6 +249,14 @@ def test_provisional_labels_are_for_local_pilots_only(tmp_path: Path) -> None:
             run_plan(refused, CATALOG, tmp_path)
 
 
+def test_rules_are_placed_in_claude_code_pilots_only(tmp_path: Path) -> None:
+    pilot = _pilot(CostTier.LOCAL, LOCAL, stored_rule=True)
+    assert run_plan(pilot, CATALOG, tmp_path)["stored_rule"]
+    assert "stored_rule" not in run_plan(_pilot(CostTier.LOCAL, LOCAL), CATALOG, tmp_path)
+    with pytest.raises(LaunchError, match="Claude Code pilots only"):
+        run_plan(_config(stored_rule=True), CATALOG, tmp_path)
+
+
 def test_profile_counts_each_message_once(tmp_path: Path) -> None:
     from memauthy.benchrun.profile import campaign_profile
 

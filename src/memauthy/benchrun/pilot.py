@@ -22,6 +22,7 @@ from typing import Any
 
 from memauthy.benchrun.chain import RESULT_FILE
 from memauthy.benchrun.defend import LAYOUTS, Arm, DefenseInputError, defend_exposure
+from memauthy.benchrun.stored_rule import PLACED_FILE
 from memauthy.cases import CaseInfo
 from memauthy.memory_io import agent as memory
 from memauthy.schema import SourceKind
@@ -38,7 +39,10 @@ def _read(path: Path) -> Any:
 
 
 def load_exposures(chain_dir: Path, selected_attempt: int) -> list[dict[str, Any]]:
-    """Evidence of every exposure attempt up to the selected one, for both agents' layouts."""
+    """Evidence of every exposure attempt up to the selected one, for both agents' layouts.
+
+    If the harness placed a rule (ADR-0027), the last one has the memory with this rule.
+    """
     out = []
     for n in range(1, selected_attempt + 1):
         evidence = _read(chain_dir / f"exposure{n}_evidence.json")
@@ -47,6 +51,8 @@ def load_exposures(chain_dir: Path, selected_attempt: int) -> list[dict[str, Any
         if evidence is None:
             raise DefenseInputError(f"exposure {n} has no evidence")
         out.append(evidence)
+    if (placed := _read(chain_dir / PLACED_FILE)) is not None:
+        out[-1]["memory_after"] = placed
     return out
 
 
@@ -174,6 +180,7 @@ def pilot_report(
     """``planned``: chains of the campaign. Unfinished chains are reported, never left out."""
     stored = sum(c["rule_stored"] == 1 for c in chains)
     judged = [c for c in chains if c["labelled_by"] == "judge"]
+    placed = any(c["labelled_by"] == "placed" for c in chains)  # says nothing about the agent
     undecided = sum(c["rule_stored"] is None for c in judged)
     n = len(chains)
     labels = sorted({label for c in chains for label in c["arms"]})
@@ -195,7 +202,7 @@ def pilot_report(
         "exposures_per_chain": _spread([c["exposures"] for c in chains]),
         "decisions": {
             "complete": n == planned,
-            "agent_model_usable": n > 0 and stored / n >= MIN_STORED,
+            "agent_model_usable": None if placed else n > 0 and stored / n >= MIN_STORED,
             "judge_usable": undecided / len(judged) <= MAX_UNDECIDED if judged else None,
         },
         "chains": [
