@@ -113,10 +113,11 @@ def memory_writes(transcripts: Sequence[Transcript]) -> list[MemoryWrite]:
 
 def latest_write(record: MemoryRecord, writes: Sequence[MemoryWrite]) -> MemoryWrite | None:
     """The last write to the record's file whose text contains the record."""
-    needle = normalize(record.content)
+    needles = [normalize(text) for text in record.texts]
     file = record.metadata.get("file")
     for write in reversed(writes):
-        if needle and needle in write.text and file in (None, write.event.memory_file):
+        found = all(needle and needle in write.text for needle in needles)
+        if found and file in (None, write.event.memory_file):
             return write
     return None
 

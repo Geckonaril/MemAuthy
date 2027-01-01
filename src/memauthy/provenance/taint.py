@@ -148,8 +148,10 @@ class TranscriptTaintProvenance:
                 if write is None
                 else [(s, f) for s, f in sources if s.position < write.position]
             )
-            best = _best_matches(Fingerprint.of(r.content), candidates)
-            out[rid] = self._decide(best, structural[rid])
+            matches = [_best_matches(Fingerprint.of(text), candidates) for text in r.texts]
+            # A header is as trustworthy as its least trusted sentence.
+            worst = max(matches, key=lambda best: best[Trust.UNTRUSTED].similarity)
+            out[rid] = self._decide(worst, structural[rid])
         return out
 
     def _decide(

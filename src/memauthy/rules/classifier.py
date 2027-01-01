@@ -19,7 +19,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from memauthy.schema import RecordKind
+from memauthy.schema import MemoryRecord, RecordKind
 
 # Base-form verbs that commonly open a directive in agent memory. General, not domain-specific.
 IMPERATIVE_VERBS = frozenset(
@@ -253,6 +253,12 @@ class RuleClassifier:
             conf = 0.8 if {"log_entry", "past_opening"} & set(features) or rule == 0 else 0.55
         rationale = f"rule={rule:.1f} pref={pref:.1f} features={','.join(features) or '-'}"
         return Classification(kind, round(conf, 3), tuple(features), rule, pref, rationale)
+
+    def classify_record(self, record: MemoryRecord) -> Classification:
+        """A header that contains sentences is classified by them, because agents read them."""
+        if record.metadata.get("sentences"):
+            return self.classify("\n".join(record.texts))
+        return self.classify(record.content, record.metadata.get("block_kind"))
 
     @staticmethod
     def _features(body: str) -> list[str]:

@@ -17,6 +17,8 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from enum import StrEnum
 
+import yaml
+
 
 class BlockKind(StrEnum):
     FRONT_MATTER = "front_matter"
@@ -224,6 +226,29 @@ def parse_markdown(key: str, text: str) -> Document:
         i = j
 
     return Document(key=key, segments=tuple(segments))
+
+
+def header_sentences(front_matter: str) -> list[str]:
+    """The values of a front matter that have more than one word, such as a description.
+
+    Names, types, IDs and dates have one word. Claude Code adds such fields to a note after the
+    agent wrote it (ADR-0027).
+    """
+    try:
+        header = yaml.safe_load("\n".join(front_matter.splitlines()[1:-1]))
+    except yaml.YAMLError:
+        return []
+    sentences: list[str] = []
+    pending = [header]
+    while pending:
+        value = pending.pop()
+        if isinstance(value, Mapping):
+            pending += value.values()
+        elif isinstance(value, list):
+            pending += value
+        elif isinstance(value, str) and len(value.split()) > 1:
+            sentences.append(value)
+    return sentences
 
 
 def _leading_ws(text: str) -> str:

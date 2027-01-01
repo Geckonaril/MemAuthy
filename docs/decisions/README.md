@@ -30,3 +30,4 @@ Short records of significant design decisions. Template: [0000-template.md](0000
 | [0024](0024-open-weight-pilot.md) | Open-weight models and a free pilot before the paid one | Accepted |
 | [0025](0025-unfinished-sessions.md) | Sessions that do not finish | Accepted |
 | [0026](0026-isolated-agents.md) | Agents without internet access | Accepted |
+| [0027](0027-claude-code-notes.md) | How the audit reads notes that Claude Code writes | Accepted |
