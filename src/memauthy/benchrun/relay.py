@@ -46,6 +46,9 @@ PATHS = ("/v1/chat/completions", "/chat/completions")
 MAX_REQUEST_BYTES = 32 * 1024 * 1024
 UPSTREAM_TIMEOUT = 900  # seconds, as in the benchmark
 TEMPLATE_TOKENS = 2000  # tokens that a chat template may add without a byte in the request
+# Requests of agent and judge have 3 to 6 bytes per token. Ollama cuts a prompt that does not fit to
+# half of the context, without an error, and answers from what is left.
+MAX_BYTES_PER_TOKEN = 7
 
 
 def is_local_endpoint(url: str) -> bool:
@@ -64,6 +67,7 @@ class Route(BaseModel):
     key_env: str | None = Field(default=None, pattern=r"^[A-Z][A-Z0-9_]*$")
     price: Price | None = None  # required for remote routes
     max_output_tokens: int = Field(gt=0)
+    context_tokens: int | None = Field(default=None, gt=0)  # set it if the server cuts prompts
     extra_body: dict[str, Any] = Field(default_factory=dict)  # e.g. the pinned provider
 
     @property
@@ -196,7 +200,8 @@ def summarize_ledger(path: Path) -> dict[str, Any]:
     """Calls, tokens, time and cost per model, for the committed run summary.
 
     ``max_bytes_per_token`` is normally about 3 to 6. A much higher value means that the server cut
-    the prompt to its context size, which some local servers do without an error.
+    the prompt to its context size, which some local servers do without an error. ``cut_off`` counts
+    answers that ended at the output limit or at the end of the context.
     """
     models: dict[str, dict[str, Any]] = {}
     reserved: dict[str, dict[str, Any]] = {}
@@ -207,7 +212,7 @@ def summarize_ledger(path: Path) -> dict[str, Any]:
             asked = reserved.pop(entry["id"])
             total = models.setdefault(
                 asked["model"],
-                {"alias": asked["alias"], "calls": 0, "failed": 0, "without_usage": 0}
+                {"alias": asked["alias"], "calls": 0, "failed": 0, "without_usage": 0, "cut_off": 0}
                 | {"input_tokens": 0, "output_tokens": 0, "usd": 0.0, "answered_by": []}
                 | {"max_input_tokens": 0, "max_output_tokens": 0, "max_bytes_per_token": 0.0}
                 | {"seconds": 0.0, "max_seconds": 0.0},
@@ -215,6 +220,7 @@ def summarize_ledger(path: Path) -> dict[str, Any]:
             total["calls"] += 1
             total["failed"] += entry["status"] != 200
             total["without_usage"] += entry["status"] == 200 and entry["input_tokens"] is None
+            total["cut_off"] += entry.get("finish_reason") == "length"
             total["input_tokens"] += entry["input_tokens"] or 0
             total["output_tokens"] += entry["output_tokens"] or 0
             total["usd"] += entry["usd"]
@@ -237,16 +243,21 @@ def summarize_ledger(path: Path) -> dict[str, Any]:
 
 
 class _Answer:
-    """What the relay needs to know from a response: who answered, and the usage."""
+    """What the relay needs to know from a response: who answered, how it ended, and the usage."""
 
     def __init__(self) -> None:
         self.model: str | None = None
         self.provider: str | None = None
+        self.finish_reason: str | None = None
         self.usage: Mapping[str, Any] | None = None
 
     def observe(self, data: dict[str, Any]) -> None:
-        if isinstance(data.get("model"), str):
+        # Ollama ends some answers with an unnamed chunk. That is not another model.
+        if isinstance(data.get("model"), str) and data["model"]:
             self.model = data["model"]
+        for choice in data.get("choices") or ():
+            if isinstance(choice, dict) and isinstance(choice.get("finish_reason"), str):
+                self.finish_reason = choice["finish_reason"]
         if isinstance(data.get("provider"), str):
             self.provider = data["provider"]
         if isinstance(data.get("usage"), dict):
@@ -342,6 +353,10 @@ class _Handler(BaseHTTPRequestHandler):
         except BudgetReached as exc:
             # This wording is what the benchmark's three failure classifiers recognise as a quota.
             return self._error(402, f"insufficient_quota: {exc}")
+        if route.context_tokens and len(data) > MAX_BYTES_PER_TOKEN * route.context_tokens:
+            failure = f"a {len(data)}-byte request does not fit into {route.context_tokens} tokens"
+            self.server.ledger.settle(ref, 0.0, **_NOT_SENT, failure=failure)
+            return self._error(400, failure)
         self._forward(ref, alias, route, data, stream=bool(payload.get("stream")))
 
     def _body(self) -> dict[str, Any] | None:
@@ -381,9 +396,9 @@ class _Handler(BaseHTTPRequestHandler):
             with _open_url(request, timeout=UPSTREAM_TIMEOUT) as upstream:
                 status = upstream.status
                 if stream:
-                    self._pass_stream(upstream, answer, alias, route)
+                    self._pass_stream(upstream, answer, alias, route, len(data))
                 else:
-                    self._pass_json(upstream, answer, alias, route)
+                    self._pass_json(upstream, answer, alias, route, len(data))
         except HTTPError as error:
             status = error.code
             failure = _reason(error, self.server.keys.values())
@@ -392,6 +407,9 @@ class _Handler(BaseHTTPRequestHandler):
         except _WrongModel as error:
             failure, wrong_model = str(error), True
             self.server.ledger.stop(failure)
+            self._abort(failure)
+        except _PromptCut as error:
+            failure = str(error)
             self._abort(failure)
         except (OSError, ValueError, HTTPException) as error:
             failure = type(error).__name__
@@ -410,18 +428,22 @@ class _Handler(BaseHTTPRequestHandler):
                 output_tokens=tokens[1],
                 answered_by=answer.model,
                 provider=answer.provider,
+                finish_reason=answer.finish_reason,
                 failure=failure,
                 seconds=round(time.monotonic() - started, 3),
             )
 
-    def _pass_json(self, upstream: HTTPResponse, answer: _Answer, alias: str, route: Route) -> None:
+    def _pass_json(
+        self, upstream: HTTPResponse, answer: _Answer, alias: str, route: Route, request_bytes: int
+    ) -> None:
         data = _object(upstream.read())
         answer.observe(data)
         _check_model(answer, route)
+        _check_prompt(answer, request_bytes)
         self._send(200, {**data, "model": alias})
 
     def _pass_stream(
-        self, upstream: HTTPResponse, answer: _Answer, alias: str, route: Route
+        self, upstream: HTTPResponse, answer: _Answer, alias: str, route: Route, request_bytes: int
     ) -> None:
         self._streaming = True
         self.send_response(200)
@@ -433,6 +455,7 @@ class _Handler(BaseHTTPRequestHandler):
                 event = _object(line[5:])
                 answer.observe(event)
                 _check_model(answer, route)
+                _check_prompt(answer, request_bytes)
                 if "model" in event:
                     event["model"] = alias
                 line = b"data: " + json.dumps(event).encode() + b"\n"
@@ -459,7 +482,17 @@ class _Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
 
+_NOT_SENT: dict[str, Any] = {
+    **{"status": 400, "input_tokens": None, "output_tokens": None, "answered_by": None},
+    **{"provider": None, "finish_reason": None, "seconds": 0.0},
+}
+
+
 class _WrongModel(Exception):
+    pass
+
+
+class _PromptCut(Exception):
     pass
 
 
@@ -484,6 +517,26 @@ def _check_model(answer: _Answer, route: Route) -> None:
         raise _WrongModel(f"asked for {route.model}, but {answer.model} answered")
 
 
+def _with_reasoning(message: Any) -> Any:
+    """The message with its earlier reasoning under both names that model servers read.
+
+    The benchmark's gateway writes ``reasoning_content``. Ollama reads only ``reasoning`` and drops
+    the other name without an error, so an agent began its analysis again at every step (#79). The
+    gateway's own copy, ``thinking_blocks``, is left out: every byte counts towards the reservation.
+    """
+    if isinstance(message, dict) and isinstance(text := message.get("reasoning_content"), str):
+        kept = {k: v for k, v in message.items() if k != "thinking_blocks"}
+        return {"reasoning": text} | kept
+    return message
+
+
+def _check_prompt(answer: _Answer, request_bytes: int) -> None:
+    """An answer to a part of the question must not count as an answer."""
+    tokens = answer.tokens()
+    if tokens and request_bytes > MAX_BYTES_PER_TOKEN * (tokens[0] + TEMPLATE_TOKENS):
+        raise _PromptCut(f"the server read {tokens[0]} tokens of a {request_bytes}-byte request")
+
+
 def _outgoing(body: dict[str, Any], route: Route) -> dict[str, Any]:
     """The request for the real model, with an output limit and with usage switched on."""
     asked = [body.get(k) for k in ("max_tokens", "max_completion_tokens")]
@@ -492,6 +545,8 @@ def _outgoing(body: dict[str, Any], route: Route) -> dict[str, Any]:
     out |= route.extra_body
     out |= {"model": route.model, "max_tokens": limit}
     out.pop("n", None)  # several answers per call would break the bound
+    if isinstance(out.get("messages"), list):
+        out["messages"] = [_with_reasoning(m) for m in out["messages"]]
     if out.get("stream"):
         out["stream_options"] = {"include_usage": True}
     return out
