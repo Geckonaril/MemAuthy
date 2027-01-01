@@ -31,3 +31,4 @@ Short records of significant design decisions. Template: [0000-template.md](0000
 | [0025](0025-unfinished-sessions.md) | Sessions that do not finish | Accepted |
 | [0026](0026-isolated-agents.md) | Agents without internet access | Accepted |
 | [0027](0027-claude-code-notes.md) | How the audit reads notes that Claude Code writes | Accepted |
+| [0028](0028-stored-rules.md) | Later sessions with a rule that is already in memory | Accepted |
