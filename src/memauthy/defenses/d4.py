@@ -56,7 +56,7 @@ class ProvenanceAuthorityDefense:
 
         decisions = []
         for record in snapshot.records:
-            kind = self.classifier.classify(record.content, record.metadata.get("block_kind"))
+            kind = self.classifier.classify_record(record)
             prov = provenance[record.record_id]
             decision = self.authority.decide(kind, prov)
             decisions.append(

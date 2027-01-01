@@ -1,6 +1,6 @@
 # ADR-0017: What counts as an untrusted source in P1 and P2
 
-- **Status:** Accepted
+- **Status:** Accepted. [ADR-0027](0027-claude-code-notes.md) changes point 1 for shell commands
 - **Date:** 2026-12-25
 
 ## Context

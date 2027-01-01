@@ -17,8 +17,10 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
 from memauthy.memory_io.markdown import (
+    BlockKind,
     Document,
     Edit,
+    header_sentences,
     parse_markdown,
     parse_whole_file,
     render_edited,
@@ -52,6 +54,7 @@ def snapshot_from_files(
     for doc in parse_memory_files(files, granularity).values():
         for ordinal, block in enumerate(doc.blocks):
             assert block.block_id is not None and block.kind is not None
+            header = block.kind is BlockKind.FRONT_MATTER
             records.append(
                 MemoryRecord(
                     record_id=block.block_id,
@@ -64,7 +67,8 @@ def snapshot_from_files(
                         "start_line": block.start_line,
                         "section": list(block.section),
                         "granularity": granularity.value,
-                    },
+                    }
+                    | ({"sentences": header_sentences(block.body)} if header else {}),
                 )
             )
     return MemorySnapshot(
