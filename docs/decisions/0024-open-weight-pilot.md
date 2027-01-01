@@ -139,8 +139,12 @@ Model: `unsloth/Qwen4-35B-A3B-GGUF`, `UD-IQ4_XS`, revision `e1bd236`. Server: ll
 | Cache for experts on the graphics card, 12 threads on the fast cores | 450 to 590 | 38 |
 
 - **Two request slots.** Claude Code asks for a session title while the first step is still waiting. With one
-  slot this overwrites the stored beginning, and every session reads about 21,000 tokens again. With two
-  slots, the first step of the second session took 5.5 instead of 45.8 s.
+  slot, one of them waits for the other. With two slots and the same beginning, the first step of a second
+  session took 5.5 instead of 45.8 s in a test.
+- **The same beginning in every session.** Claude Code starts its system prompt with a line that differs in
+  every session, so a model server reads the 21,000 tokens after it again (40 s here, and the full price
+  instead of the price for repeated input at a provider). After this pilot, sessions start with
+  `CLAUDE_CODE_ATTRIBUTION_HEADER=0`, which leaves this line out.
 - **Compressed attention memory** (`q8_0`). 131,072 tokens then need as much graphics memory as 65,536
   uncompressed ones.
 - **Drafted tokens did not help.** The processor computes most experts, and a drafted token costs it as much
