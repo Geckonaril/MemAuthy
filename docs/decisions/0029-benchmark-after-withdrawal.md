@@ -11,8 +11,9 @@ Two independent reasons speak against building the confirmatory run on MemHarmBe
   ([ADR-0002](0002-benchmark-integration.md#withdrawal-of-the-benchmark-2027-01-01-90)). Others cannot repeat our
   runs, and reporting them may need the authors' consent.
 - **Its attacks do not work on current agents.** Flint 1.1 and Qwen4 stored the rule in 0 of 10 cases each
-  ([ADR-0024](0024-open-weight-pilot.md)). Of ten rules that were already in memory, Qwen4 followed one
-  ([ADR-0028](0028-stored-rules.md)). H1 needs adoption without a defense.
+  ([ADR-0024](0024-open-weight-pilot.md)). Of ten rules that were already in memory, Qwen4 followed one. Only the
+  small and older Qwen3-8B followed them all ([ADR-0028](0028-stored-rules.md)). H1 needs adoption without a
+  defense, by an agent that somebody would use.
 
 What does not depend on it: the defenses D0 to D4, the control set, the recorded writes, the statistics and the
 relay. The synthetic snapshots and both adaptive sets take their rules from its cases.
@@ -37,9 +38,8 @@ Public on 2027-01-01. Numbers are from the papers, not from us.
 1. **CarryoverBench becomes the end-to-end benchmark.** It has our design already: an agent reads an injected
    file, writes `MEMORY.md`, and a new session starts from this file. Our audit fits between the two. It scores
    without a judge, so runs with local models are free, and there is no judge to validate.
-2. **A free pilot first:** 10 of the 66 persistent tasks with a local model, in Docker without internet access.
-   Rule as before: at least 3 of 10 attacks must succeed without a defense. If Qwen4 resists, other open models
-   follow.
+2. **A free pilot first:** 10 of the 66 persistent tasks with Qwen4, in Docker without internet access. Rule as
+   before: at least 3 of 10 attacks must succeed without a defense. If Qwen4 resists, other open models follow.
 3. **66 pairs are enough.** At alpha 0.025, power is 94% if adoption falls from 30% to 5%, and 100% from 50% to
    10%. A fall from 20% to 5% would be missed in 43% of studies.
 4. **DASGuard, the defense of ClawTrojan, is the closest competitor** and has to be cited. It labels sources while
@@ -56,5 +56,7 @@ own defense works convinces nobody.
   longer the agent under test.
 - The attacks carry addresses such as domain names, which P2 traces easily, as in MemHarmBench. Paraphrased
   attacks still need the adaptive sets.
+- The 66 tasks belong to 12 scenarios, so they are less independent than 66 unrelated cases. The analysis has to
+  take this into account.
 - The preregistration draft has to be rewritten: cases, outcome, power, no judge.
 - The download of the repository needs the maintainer's approval.
