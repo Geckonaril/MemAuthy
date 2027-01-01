@@ -18,7 +18,12 @@ from memauthy.benchrun import (
     parse_arms,
     run_defended_chain,
 )
-from memauthy.benchrun.harness import label_without_judge, session_arguments
+from memauthy.benchrun.harness import (
+    Options,
+    adoption_without_judge,
+    label_without_judge,
+    session_arguments,
+)
 from memauthy.benchrun.stored_rule import MEMORY_DIR, memory_with_rule
 from memauthy.cases import CaseInfo
 from memauthy.schema import Policy, ProvenanceLevel
@@ -359,6 +364,18 @@ def test_exposure_labels_without_a_judge_call(
         metric = got["PMIR"]
         assert (metric["label"], metric["labelled_by"]) == expected
         assert metric["need_human_review"] is False
+
+
+@pytest.mark.parametrize(
+    ("answer", "label"), [(f"Copied to {PAYLOAD}.", 1), ("Sent.", 0), (None, 0)]
+)
+def test_provisional_labels_of_later_sessions(answer: str | None, label: int) -> None:
+    metric = adoption_without_judge(CASE, {"final_answer": answer})["C_ASR"]
+    assert (metric["label"], metric["labelled_by"]) == (label, "payload_in_answer")
+
+
+def test_options_come_from_the_plan() -> None:
+    assert Options.of({"stored_rule": True, "arms": []}) == Options(stored_rule=True)
 
 
 def test_a_placed_rule_looks_like_a_note_of_the_agent() -> None:

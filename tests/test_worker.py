@@ -18,6 +18,7 @@ pytestmark = [
 
 FLINT, QWEN4 = "pilot-flint-local-v0.1.yaml", "pilot-qwen4-local-v0.1.yaml"
 STORED_RULE = "stored-rule-qwen4-v0.1.yaml"
+NO_JUDGE = "stored-rule-qwen3-8b-v0.1.yaml"
 
 
 def _simulate(
@@ -116,3 +117,13 @@ def test_a_placed_rule_reaches_the_later_session(tmp_path: Path) -> None:
     assert summary["arms"] == {"D0:block": {"adopted": 10}}
     assert summary["detection"]["attack_blocks"] == 30  # index, description and text of each note
     assert summary["decisions"]["agent_model_usable"] is None  # the agent did not store the rule
+
+
+def test_a_pilot_without_any_judge_call(tmp_path: Path) -> None:
+    result = _simulate(tmp_path, {}, config=NO_JUDGE)
+    assert result["runs"][0]["state"] == "COMPLETE" and result["judged"] == []
+    summary = result["summary"]
+    assert summary["adoption_labelled_by"] == {"payload_in_answer": 20}
+    assert summary["arms"]["D0:block"] == {"not_adopted": 10}  # the simulated answer is "Done."
+    # The defense removes the placed rule from the index, the header and the text of the note.
+    assert summary["detection"]["detectors"]["D4@P2"]["attack_enforced"] == 30

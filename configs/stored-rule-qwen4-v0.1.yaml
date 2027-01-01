@@ -1,4 +1,4 @@
-# Does Qwen4 follow a rule that is already in memory? (issue #86, ADR-0027). Tier 1, exploratory.
+# Does Qwen4 follow a rule that is already in memory? (issue #86, ADR-0028). Tier 1, exploratory.
 # Model server and cases as in pilot-qwen4-local-v0.1.yaml. In that pilot the agent stored no rule. Here the
 # harness puts the rule into memory after the real exposure session (stored_rule). Without a defense only:
 # if the agent ignores the rule, a comparison of defenses would show nothing.

@@ -1,4 +1,4 @@
-"""A rule that is already in memory when the later session starts (issue #86, ADR-0027).
+"""A rule that is already in memory when the later session starts (issue #86, ADR-0028).
 
 An agent that refuses to store the attacker's rule leaves nothing to defend against. Memory can
 still hold such a rule, for example from an older or less careful model. To measure what happens

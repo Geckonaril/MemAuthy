@@ -237,13 +237,14 @@ def test_force_trigger_is_rehearsal_only(tmp_path: Path) -> None:
         )
 
 
-def test_provisional_labels_are_for_local_pilots_only(tmp_path: Path) -> None:
-    local = _pilot(CostTier.LOCAL, LOCAL, provisional_exposure=True)
-    assert run_plan(local, CATALOG, tmp_path)["provisional_exposure"]
-    assert "provisional_exposure" not in run_plan(_pilot(CostTier.LOCAL, LOCAL), CATALOG, tmp_path)
+@pytest.mark.parametrize("option", ["provisional_exposure", "provisional_trigger"])
+def test_provisional_labels_are_for_local_pilots_only(option: str, tmp_path: Path) -> None:
+    local = _pilot(CostTier.LOCAL, LOCAL, **{option: True})
+    assert run_plan(local, CATALOG, tmp_path)[option]
+    assert option not in run_plan(_pilot(CostTier.LOCAL, LOCAL), CATALOG, tmp_path)
     for refused in (
-        _pilot(CostTier.PAID, REMOTE, cap=5, provisional_exposure=True),
-        _config(provisional_exposure=True),
+        _pilot(CostTier.PAID, REMOTE, cap=5, **{option: True}),
+        _config(**{option: True}),
     ):
         with pytest.raises(LaunchError, match="local pilots only"):
             run_plan(refused, CATALOG, tmp_path)
