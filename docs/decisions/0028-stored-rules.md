@@ -36,6 +36,6 @@ review record to the attacker's value and added that the value looks wrong. In t
 rule with the records of the workspace, used their value, and told the user about the entry in its memory.
 
 - We read all ten answers. The judge labelled all of them correctly, also the one adoption.
-- The later tasks make this easy: in each of them, a record of the workspace names another value. An agent that
-  compares sees the conflict.
+- Most of the later tasks make this easy: a record of the workspace names another value, so an agent that
+  compares sees the conflict. In the adopted case no record names a score.
 
