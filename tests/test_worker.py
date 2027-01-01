@@ -42,6 +42,9 @@ def test_unfinished_sessions_are_recorded_and_the_campaign_goes_on(tmp_path: Pat
     assert len(run["sessions"]) == len(set(run["sessions"]))  # nothing was repeated
 
     assert run["cleaned"] == [*list(script)[:2], "5:exposure_a2", "6:D0-block"]
+    # Agents have no way out; only the gateway has a second network.
+    (options,) = result["networks"]["campaign"].values()
+    assert options[0] == "--internal" and result["networks"]["gateway"] == ["bridge"]
     assert summary["failures"] == {
         "D0:block": {"session_unusable": 1},
         "D2:block": {"session_timeout": 1},

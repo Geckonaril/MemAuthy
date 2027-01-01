@@ -153,10 +153,39 @@ def _ask_docker(question: Callable[[], Any]) -> Any:
 
 
 def _claude_executor(case: Any, root: Path, lock: Mapping[str, Any], live: Any) -> Any:
-    """The benchmark's executor. Creating it checks the gateway through Docker."""
+    """The benchmark's executor. Creating it starts the gateway, or checks that it runs."""
     from runtime import protocols
 
-    return _ask_docker(lambda: protocols.claude_executor(case, root, lock, live))
+    def create() -> Any:
+        _create_isolated_network()
+        executor = protocols.claude_executor(case, root, lock, live)
+        _connect_gateway()
+        return executor
+
+    return _ask_docker(create)
+
+
+def _create_isolated_network() -> None:
+    """The campaign's network without a way out (ADR-0026), so that agents reach only the gateway.
+
+    The benchmark would create a network with internet access, but uses one that already exists.
+    """
+    from runtime.bridge import gateway_setup as gateway
+
+    if gateway.command("network", "inspect", gateway.NETWORK).returncode:
+        label = f"memharmbench.owner={gateway.OWNER}"
+        options = ("--internal", "--label", label)
+        if gateway.command("network", "create", *options, gateway.NETWORK).returncode:
+            raise RuntimeError("cannot create the isolated Docker network")
+
+
+def _connect_gateway() -> None:
+    """The gateway needs a second network, over which it reaches the relay on this computer."""
+    from runtime.bridge import gateway_setup as gateway
+
+    connected = "bridge" in gateway.inspect()["NetworkSettings"]["Networks"]
+    if not connected and gateway.command("network", "connect", "bridge", gateway.NAME).returncode:
+        raise RuntimeError("cannot connect the gateway to the relay")
 
 
 def make_chain_runner(
