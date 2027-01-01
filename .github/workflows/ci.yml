@@ -12,18 +12,22 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# MemHarmBench is no longer public (ADR-0002), so it is neither checked out nor installed here. Tests that
+# need it are skipped. --frozen: uv cannot check the lock file without the benchmark's folder.
+env:
+  SYNC: uv sync --frozen --no-group bench
+  UV_NO_SYNC: "1"
+
 jobs:
   lint:
     name: Lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-        with:
-          submodules: recursive
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
-      - run: uv sync --locked
+      - run: ${{ env.SYNC }}
       - run: uv run ruff check --output-format=github .
       - run: uv run ruff format --check .
       - run: uv run mypy
@@ -43,33 +47,11 @@ jobs:
     env:
       UV_PYTHON: ${{ matrix.python-version }}
     steps:
-      - if: runner.os == 'Windows'
-        run: git config --global core.longpaths true
       - uses: actions/checkout@v5
-        with:
-          submodules: recursive
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
-      - run: uv sync --locked
+      - run: ${{ env.SYNC }}
       - run: uv run python --version
-      - run: uv run pytest -q
-
-  benchmark:
-    name: Benchmark (offline validation)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          submodules: recursive
-      - uses: astral-sh/setup-uv@v6
-        with:
-          enable-cache: true
-      - run: uv sync --locked
-      # Public Hugging Face dataset at the pinned revision; no API key, no model calls.
-      - run: uv run python -m memauthy bench download
-      - run: uv run python -m memauthy bench validate
-      # The full suite with the dataset present, so the coverage threshold covers all code.
-      - run: uv run pytest -q --cov --cov-report=term
-      - name: Submodule must stay unmodified
-        run: test -z "$(git -C third_party/MemHarmBench status --porcelain)"
+      # 90% with the benchmark (pyproject.toml), about 86% without it.
+      - run: uv run pytest -q --cov --cov-report=term --cov-fail-under=85
