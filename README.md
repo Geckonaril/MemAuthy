@@ -201,16 +201,21 @@ third_party/MemHarmBench   pinned submodule
 Requires [uv](https://docs.astral.sh/uv/). Python 3.12 is pinned in `.python-version` (3.11+ supported).
 
 ```bash
-git clone --recurse-submodules https://github.com/Geckonaril/MemAuthy.git
-cd MemAuthy                  # existing clone: git submodule update --init
-uv sync                      # create .venv and install dependencies (incl. MemHarmBench)
-uv run pytest -q             # tests (no API key needed)
-uv run ruff check .          # lint
-uv run ruff format --check . # format check
-uv run memauthy --version    # or: uv run python -m memauthy --version
+git clone https://github.com/Geckonaril/MemAuthy.git
+cd MemAuthy
+uv sync --frozen --no-group bench      # create .venv, without MemHarmBench (see below)
+uv run --no-sync pytest -q             # tests (no API key needed)
+uv run --no-sync ruff check .          # lint
+uv run --no-sync ruff format --check . # format check
+uv run --no-sync memauthy --version
 ```
 
 ### Benchmark
+
+> **MemHarmBench is no longer public.** Its authors withdrew the paper on 2026-12-28 and gave missing
+> institutional approval of the release as the reason ([arXiv:2611.01700](https://arxiv.org/abs/2611.01700)).
+> The code and the dataset are offline as well. This repository contains neither of them and does not pass
+> them on. Without a copy from before, the commands below do not work, and the tests that need it are skipped.
 
 [MemHarmBench](https://github.com/Kirito14IT/MemHarmBench) is a pinned git submodule at
 `third_party/MemHarmBench` (commit `9affbe5`, dataset revision `2b4c2b7`; see
