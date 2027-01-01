@@ -89,6 +89,11 @@ class MemoryRecord(_Frozen):
     status: RecordStatus = RecordStatus.ACTIVE
     metadata: dict[str, Any] = Field(default_factory=dict)
 
+    @property
+    def texts(self) -> tuple[str, ...]:
+        """What an audit compares and classifies: the content, or the sentences of a header."""
+        return tuple(self.metadata.get("sentences") or (self.content,))
+
 
 def _check_unique(ids: list[str], what: str) -> None:
     dupes = sorted(i for i, n in Counter(ids).items() if n > 1)

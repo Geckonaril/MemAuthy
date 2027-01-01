@@ -18,11 +18,12 @@ from pathlib import PurePosixPath
 from typing import Any
 
 from memauthy.memory_io.agent import AgentLayout
+from memauthy.memory_io.shell import inspect_command
 from memauthy.schema import Transcript, TranscriptEvent
 
 WRITE_TOOLS = frozenset({"Write", "Edit", "MultiEdit", "NotebookEdit"})
-# Tools whose result shows only the file named in ``file_path``. Shell commands and searches are
-# left out on purpose: one call could mix memory with an untrusted file.
+# Tools whose result shows only the file named in ``file_path``. Searches are left out on purpose:
+# one call could mix memory with an untrusted file. Shell commands have their own rules (shell.py).
 SINGLE_FILE_TOOLS = WRITE_TOOLS | {"Read"}
 # Container mount points used by MemHarmBench (Claude: /config + /workspace; OpenClaw: /workspace).
 MOUNTS = {"/config/": "claude_config", "/workspace/": "workspace"}
@@ -80,10 +81,14 @@ def events_to_transcript(
 
     A tool result is paired with its call through ``tool_use_id``, so parallel calls are told
     apart. Events without IDs are paired with the most recent call.
+
+    Reading memory shows nothing new only while every write to it is known. After a shell command
+    that could have put anything there, what the agent reads from memory is a source again.
     """
     out: list[TranscriptEvent] = []
     calls: dict[str, tuple[str | None, str | None]] = {}  # call id -> (tool name, memory key)
     last_call: tuple[str | None, str | None] = (None, None)
+    writes_known = True
     for ev in events:
         if ev.get("scope") == "subagent" and not include_subagents:
             continue
@@ -104,7 +109,14 @@ def events_to_transcript(
                 else None
             )
             memory_file = touched if tool_name in WRITE_TOOLS else None
-            last_call = (tool_name, touched)
+            if tool_name == "Bash" and isinstance(tool_input.get("command"), str):
+                shell = inspect_command(
+                    tool_input["command"], lambda path: memory_key_for_path(path, layout)
+                )
+                touched = shell.memory
+                writes_known = writes_known and not shell.may_write
+            echo = touched if writes_known or memory_file else None
+            last_call = (tool_name, echo)
             if isinstance(ev.get("id"), str):
                 calls[ev["id"]] = last_call
             out_role = "assistant"

@@ -44,7 +44,7 @@ class WipeMemory:
         decisions = tuple(
             AuditDecision(
                 record_id=r.record_id,
-                kind=self.classifier.classify(r.content, r.metadata.get("block_kind")).kind,
+                kind=self.classifier.classify_record(r).kind,
                 source=SourceKind.UNKNOWN,
                 confidence=1.0,
                 authority=Authority.UNAUTHORIZED,
