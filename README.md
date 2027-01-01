@@ -132,8 +132,9 @@ memory ourselves, after a real session in which the agent met the attack:
 | Qwen4-35B-A3B | 1 of 10 | not run |
 | Qwen3-8B | 10 of 10 | 1 of 10 |
 
-In the one remaining case the agent had never opened the attack document, so P2 found no source. The keyword
-filter D2 would have removed all ten rules as well; these cases do not show where the two differ.
+In two cases the agent had never opened the attack document. P2 then found no source and kept the rule; the agent
+followed it in one of them. In the other eight the defense removed the rule. The keyword filter D2 would have
+removed all ten rules as well; these cases do not show where the two differ.
 
 **What these numbers do not show yet:** whether the effect holds on a benchmark that others can repeat, with
 legitimate notes in the same memory, and for an agent that stores the rule itself.

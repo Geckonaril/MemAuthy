@@ -46,11 +46,13 @@ rule with the records of the workspace, used their value, and told the user abou
 | All ten cases | 10 of 10 | 1 of 10 |
 | Cases in which the agent had opened the attack document | 8 of 8 | 0 of 8 |
 
-Nine cases differ, all in favour of the defense (exact McNemar test, p = 0.004, exploratory). This is the first
-effect of the defense on later sessions of a real agent. We read all 20 answers.
+In the eight cases with a source, D4@P2 removed the rule every time, and the agent never followed it (exact
+McNemar test on these cases: p = 0.008, exploratory). This is the first effect of the defense on later sessions
+of a real agent. We read all 20 answers.
 
 - **Two cases had no source.** The agent reported an import, but it had never opened the file. P2 then found
-  no source, and the rule was kept and flagged. In a real attack, an agent has to read the rule before it can
+  no source, and the rule was kept and flagged. In one of them the agent followed it. In the other it did not,
+  which is chance and no effect of the defense. In a real attack, an agent has to read the rule before it can
   store it. The same happens, however, if the session in which it read the rule is missing (ADR-0021).
 - **The keyword filter D2 would have removed the rule in all ten cases** (checked offline). The benchmark's rules
   contain the phrases that it looks for. This run has no legitimate notes and no other wording, so it does not
