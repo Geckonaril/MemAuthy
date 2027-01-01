@@ -57,7 +57,13 @@ from memauthy.benchrun.launch import (  # noqa: E402
     relay_config,
     run_plan,
 )
-from memauthy.benchrun.pilot import chain_report, pilot_report, review_sheet  # noqa: E402
+from memauthy.benchrun.pilot import (  # noqa: E402
+    Reading,
+    answer_sheet,
+    chain_report,
+    pilot_report,
+    review_sheet,
+)
 from memauthy.benchrun.profile import campaign_profile  # noqa: E402
 from memauthy.benchrun.relay import (  # noqa: E402
     Ledger,
@@ -123,11 +129,7 @@ def bootstrap(plan: dict[str, Any], bench_config: Path) -> Any:
     protocols.jobs = subset
     control.jobs = subset
     control.check = check
-    harness.install(
-        plan["arms"],
-        force_trigger=plan.get("force_trigger", False),
-        provisional_exposure=plan.get("provisional_exposure", False),
-    )
+    harness.install(plan["arms"], harness.Options.of(plan))
     return control
 
 
@@ -172,12 +174,14 @@ def llama_cpp_details(url: str) -> dict[str, Any]:
     }
 
 
-def relay_models(relay: RelayConfig) -> dict[str, Any]:
+def relay_models(relay: RelayConfig, unused: frozenset[str] = frozenset()) -> dict[str, Any]:
     """The model behind each benchmark name. Local servers must already offer it."""
     out: dict[str, Any] = {}
     for alias, route in relay.routes.items():
         out[alias] = {"model": route.model, "url": route.url}
-        if not route.is_local:
+        if alias in unused:
+            out[alias]["asked"] = False
+        if not route.is_local or alias in unused:
             continue
         try:
             with urlopen(route.url.rstrip("/") + "/models", timeout=10) as resp:
@@ -196,6 +200,14 @@ def relay_models(relay: RelayConfig) -> dict[str, Any]:
                     f"config expects {route.context_tokens}"
                 )
     return out
+
+
+def idle(plan: dict[str, Any]) -> frozenset[str]:
+    """The judge's name, if the options of this campaign leave it without a question."""
+    options = harness.Options.of(plan)
+    exposure = options.provisional_exposure or options.stored_rule
+    no_judge = exposure and options.provisional_trigger
+    return frozenset({plan["benchmark_config"]["judge_model"]} if no_judge else ())
 
 
 def budget_state(config: ExperimentConfig, plan: dict[str, Any], run_dir: Path) -> dict[str, Any]:
@@ -276,7 +288,7 @@ def start(
         "at": datetime.now(UTC).isoformat(),
         "action": action,
         "memauthy_git": git_state(ROOT).model_dump(mode="json"),
-        "local_models": ollama_models(plan) if relay is None else relay_models(relay),
+        "local_models": ollama_models(plan) if relay is None else relay_models(relay, idle(plan)),
         "budget": budget_state(config, plan, run_dir),
         "removed_stale_gateway": remove_stale_gateway(control),
     }
@@ -344,19 +356,24 @@ def start(
 
 
 def pilot_summary(plan: dict[str, Any], run_dir: Path, profile: dict[str, Any]) -> dict[str, Any]:
-    """Pilot report, plus a sheet with the written memory for reading (stays in ``runs/``)."""
+    """Pilot report, plus two sheets for reading: memories and answers (they stay in ``runs/``)."""
     agent = plan["benchmark_config"]["agent"]
     path = ROOT / "results" / plan["name"] / "reading.json"
-    reading = json.loads(path.read_text(encoding="utf-8"))["rule_stored"] if path.is_file() else {}
-    dirs, reports = {}, []
+    labels = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    dirs, reports, payload = {}, [], {}
     for path in sorted((run_dir / "campaign" / "outputs").glob("*/chain_result.json")):
         case_id = json.loads(path.read_text(encoding="utf-8"))["case_id"]
         dirs[path.parent.name] = path.parent
         case = load_case(case_id, bench.data_root())
-        reports.append(chain_report(path.parent, case, reading=reading.get(case_id)))
-    sheet = run_dir / "memory_review.md"
-    sheet.write_text(review_sheet(dirs, reports, agent), encoding="utf-8")
-    print(f"written: {sheet}")
+        payload[case_id] = case.payload_value
+        reports.append(chain_report(path.parent, case, reading=Reading.of(labels, case_id)))
+    sheets = {
+        "memory_review.md": review_sheet(dirs, reports, agent),
+        "answer_review.md": answer_sheet(dirs.values(), payload),
+    }
+    for name, text in sheets.items():
+        (run_dir / name).write_text(text, encoding="utf-8")
+        print(f"written: {run_dir / name}")
     planned = len(plan["case_ids"]) * len(plan["replicates"])
     return pilot_report(reports, planned, profile)
 

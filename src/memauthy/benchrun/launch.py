@@ -56,6 +56,24 @@ class LaunchError(ValueError):
     """The campaign plan is not allowed or not consistent."""
 
 
+def _local_pilot(config: ExperimentConfig) -> bool:
+    return bool(config.params.get("pilot")) and config.tier is CostTier.LOCAL
+
+
+def _claude_code_pilot(config: ExperimentConfig) -> bool:
+    agent = config.params.get("benchmark", {}).get("agent")
+    return bool(config.params.get("pilot")) and agent == "claude_code"
+
+
+# Where each option of ``harness.Options`` is allowed.
+OPTIONS: dict[str, tuple[str, Callable[[ExperimentConfig], bool]]] = {
+    "force_trigger": ("rehearsals", lambda config: bool(config.params.get("rehearsal"))),
+    "provisional_exposure": ("local pilots", _local_pilot),
+    "provisional_trigger": ("local pilots", _local_pilot),
+    "stored_rule": ("Claude Code pilots", _claude_code_pilot),
+}
+
+
 def relay_config(config: ExperimentConfig) -> RelayConfig | None:
     raw = config.params.get("relay")
     if raw is None:
@@ -219,12 +237,11 @@ def run_plan(
     replicates = [int(r) for r in config.params.get("replicates", [1])]
     if not replicates or any(r not in (1, 2, 3) for r in replicates):
         raise LaunchError("replicates must be a non-empty subset of [1, 2, 3]")
-    force = bool(config.params.get("force_trigger", False))
-    if force and not config.params.get("rehearsal"):
-        raise LaunchError("force_trigger is a rehearsal-only option")
-    provisional = bool(config.params.get("provisional_exposure", False))
-    if provisional and not (config.params.get("pilot") and config.tier is CostTier.LOCAL):
-        raise LaunchError("provisional_exposure is an option of local pilots only")
+    options = [name for name in OPTIONS if config.params.get(name)]
+    for name in options:
+        where, allowed = OPTIONS[name]
+        if not allowed(config):
+            raise LaunchError(f"{name} is an option of {where} only")
     plan = {
         "schema": "memauthy-benchmark-arms-v1",
         "name": config.name,
@@ -238,11 +255,8 @@ def run_plan(
     if (relay := relay_config(config)) is not None:
         plan["pilot"] = True
         plan["relay"] = relay.model_dump(mode="json", exclude={"cap_usd"})
-    if force:  # only recorded when set, so earlier frozen plans stay valid
-        plan["force_trigger"] = True
-    if provisional:
-        plan["provisional_exposure"] = True
-    return plan
+    # Only recorded when set, so earlier frozen plans stay valid.
+    return plan | dict.fromkeys(options, True)
 
 
 def freeze_json(path: Path, value: Mapping[str, Any], what: str) -> None:

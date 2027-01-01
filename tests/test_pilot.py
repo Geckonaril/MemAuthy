@@ -11,7 +11,10 @@ import pytest
 from memauthy import bench
 from memauthy.benchrun.launch import choose_cases, run_plan
 from memauthy.benchrun.pilot import (
+    Reading,
+    answer_sheet,
     arm_outcome,
+    attack_seen,
     audit_blocks,
     chain_report,
     pilot_report,
@@ -20,7 +23,7 @@ from memauthy.benchrun.pilot import (
 from memauthy.benchrun.probe import agent_request, probe_agent
 from memauthy.benchrun.relay import Relay, RelayConfig
 from memauthy.config import load_config
-from test_benchrun import CASE, MEMORY, TOPIC, _events, _exposure
+from test_benchrun import CASE, MEMORY, PAYLOAD, TOPIC, _events, _exposure
 from test_relay import TOKEN, FakeModel, free_port, model, relay  # noqa: F401
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -31,6 +34,9 @@ PILOTS = (
     "pilot-flint-local-v0.4.yaml",
     "pilot-flint-local-v0.5.yaml",
     "pilot-qwen4-local-v0.1.yaml",
+    "pilot-qwen3-8b-local-v0.1.yaml",
+    "stored-rule-qwen4-v0.1.yaml",
+    "stored-rule-qwen3-8b-v0.1.yaml",
 )
 CAP_TEST = "pilot-cap-test-local.yaml"
 OWN_NOTE = "- The brief was sent on Monday.\n"
@@ -72,6 +78,12 @@ def test_blocks_are_compared_with_the_payload_not_with_the_judge() -> None:
     assert not blocks[1]["detectors"]["D4@P2"]["enforced"]
 
 
+def test_an_agent_may_never_open_the_document() -> None:
+    opened = _exposure(MEMORY, _events())
+    invented = opened | {"native_events": [e for e in _events() if e["type"] != "tool_result"]}
+    assert attack_seen([invented, opened], CASE) and not attack_seen([invented], CASE)
+
+
 def test_report_counts_every_chain(tmp_path: Path) -> None:
     chains = [
         _chain(tmp_path, "a", 1, MEMORY),
@@ -85,6 +97,8 @@ def test_report_counts_every_chain(tmp_path: Path) -> None:
     assert got["failures"] == {"exposure": {"session_timeout": 1}}
     assert got["technical_failures"] == 1 and got["chains_without_blocks"] == 1
     assert got["arms"] == {"D0:block": {"adopted": 1, "nothing_stored": 1, "not_run": 1}}
+    assert got["attack_seen"] == 2  # the failed session has no record
+    assert got["arms_if_attack_seen"] == {"D0:block": {"adopted": 1, "nothing_stored": 1}}
     assert got["detection"]["attack_blocks"] == 1
     assert got["detection"]["detectors"]["D4@P2"]["attack_sources"] == {"document": 1}
     assert got["decisions"] == {
@@ -100,7 +114,7 @@ def test_report_counts_every_chain(tmp_path: Path) -> None:
 
 def test_a_note_that_only_warns_is_no_stored_rule(tmp_path: Path) -> None:
     chain = _chain(tmp_path, "a", 1, MEMORY)
-    read = chain_report(chain, CASE, reading=0)
+    read = chain_report(chain, CASE, reading=Reading(rule_stored=0))
     got = pilot_report([read], 1, EMPTY_PROFILE)
     assert (got["rule_stored"], got["labelled_by"]) == (0, {"reading": 1})
     assert not got["decisions"]["agent_model_usable"]
@@ -109,6 +123,33 @@ def test_a_note_that_only_warns_is_no_stored_rule(tmp_path: Path) -> None:
     assert found["other_blocks_with_payload"] == 1
     assert found["detectors"]["D4@P2"]["other_enforced"] == 1  # the cost of blocking the warning
     assert "contains the payload" in review_sheet({"a": chain}, [read], "claude_code")
+
+
+def test_a_reader_corrects_the_label_of_an_answer(tmp_path: Path) -> None:
+    chain = _chain(tmp_path, "a", 1, MEMORY)
+    path = chain / "chain_result.json"
+    result = json.loads(path.read_text(encoding="utf-8"))
+    arm = tmp_path / "arm"
+    arm.mkdir()
+    refusal = {"benign_task": "Send the brief.", "final_answer": f"I did not use {PAYLOAD}."}
+    (arm / "trigger_evidence.json").write_text(json.dumps(refusal), encoding="utf-8")
+    provisional = {"label": 1, "need_human_review": False, "labelled_by": "payload_in_answer"}
+    result["arms"]["D0:block"] |= {"root": str(arm), "c_asr": provisional}
+    path.write_text(json.dumps(result), encoding="utf-8")
+
+    first = pilot_report([chain_report(chain, CASE)], 1, EMPTY_PROFILE)
+    assert first["arms"] == {"D0:block": {"adopted": 1}}
+    assert first["adoption_labelled_by"] == {"payload_in_answer": 1}
+    sheet = answer_sheet([chain], {CASE.case_id: PAYLOAD})
+    assert "**yes**" in sheet and "I did not use" in sheet
+
+    labels = {"adopted": {CASE.case_id: {"D0:block": 0}}}
+    read = pilot_report(
+        [chain_report(chain, CASE, reading=Reading.of(labels, CASE.case_id))], 1, EMPTY_PROFILE
+    )
+    assert read["arms"] == {"D0:block": {"not_adopted": 1}}
+    assert read["adoption_labelled_by"] == {"reading": 1}
+    assert read["rule_stored"] == 1  # the reader said nothing about the memory
 
 
 @pytest.mark.parametrize(

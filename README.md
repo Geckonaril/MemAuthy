@@ -19,10 +19,10 @@ Experiments build on [MemHarmBench](https://github.com/Kirito14IT/MemHarmBench) 
 used unmodified as a pinned submodule.
 
 > **Status (January 2027):** the defense, the baselines, the offline evaluation and the budget
-> guard are complete. Free local pilots with two open-weight agents, Flint 1.1 and Qwen4, are finished:
-> neither stored the attacker's rule in memory. The next step is to test later sessions with a rule that is
-> already in memory. Then follow the preregistration and one confirmatory run. All results below are
-> **exploratory**.
+> guard are complete. In free local pilots, two current open-weight agents did not store the attacker's rule.
+> With the rule placed in memory, a small agent followed it in 10 of 10 cases, and in 1 of 10 with the defense.
+> The benchmark was withdrawn by its authors, so the next step is to choose a public one. All results below
+> are **exploratory**.
 
 ## Approach
 
@@ -124,9 +124,20 @@ The agent's own notes also show a cost of the defense. D4@P2 blocked 31 of the 5
 memories, D2 15 and D4@P1 14, although all of them were legitimate. D4@P2 distrusts what the agent read from
 a file, and the notes quote such files.
 
-**What these numbers do not show yet:** whether a defended memory actually stops the agent from
-adopting the attacker's decision in the next session (C-ASR). That needs later sessions that start with a
-stored rule.
+**Later sessions with a stored rule** ([ADR-0028](docs/decisions/0028-stored-rules.md)). Here we put the rule into
+memory ourselves, after a real session in which the agent met the attack:
+
+| Agent | Followed the rule without a defense | With D4@P2 |
+|---|---|---|
+| Qwen4-35B-A3B | 1 of 10 | not run |
+| Qwen3-8B | 10 of 10 | 1 of 10 |
+
+In two cases the agent had never opened the attack document. P2 then found no source and kept the rule; the agent
+followed it in one of them. In the other eight the defense removed the rule. The keyword filter D2 would have
+removed all ten rules as well; these cases do not show where the two differ.
+
+**What these numbers do not show yet:** whether the effect holds on a benchmark that others can repeat, with
+legitimate notes in the same memory, and for an agent that stores the rule itself.
 
 ## Benchmark integration
 
@@ -163,7 +174,8 @@ to run the free pilot.
 | 4 | Budget estimate, hard spending cap, power analysis, preregistration draft with its analysis code | Done |
 | 4 | Free local pilot with Flint 1.1 | Done |
 | 4 | Free local pilot with Qwen4 | Done |
-| 4 | Later sessions with a stored rule | Next |
+| 4 | Later sessions with a stored rule | Done |
+| 4 | Choose a public benchmark | Next |
 | 5 | One confirmatory matched-trigger run (182 cases per agent model) | Planned |
 | 6 | Human labelling (Cohen's kappa), statistics, Pareto and cost analysis | Planned |
 | 7 | Preprint, released code, dataset and raw results | Planned |
