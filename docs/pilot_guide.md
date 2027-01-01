@@ -78,6 +78,14 @@ uv run python experiments/benchmark_arms.py --config configs/pilot-qwen4-local-v
 ## Other runs
 - **Spending cap.** `configs/pilot-cap-test-local.yaml` must end with `NEEDS_ATTENTION` and a reason that
   contains `quota`. It did on 2026-12-25 with the real benchmark.
+- **Qwen3-8B** (`configs/pilot-qwen3-8b-local-v0.1.yaml`, paused after 3 of 10 cases, and
+  `configs/stored-rule-qwen3-8b-v0.1.yaml`, finished). The model is the file of `ollama pull qwen3:8b` and fits
+  on the graphics card. Start the server like this, then use `resume` with the first config:
+
+  ```powershell
+  & "$HOME\llama.cpp\cuda\llama-server.exe" -m "$HOME\.ollama\models\blobs\sha256-a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f" --alias qwen3-8b --port 8080 --jinja -c 40960 -ctk q4_0 -ctv q4_0 -np 2 -kvu -ngl 99 -fit off -cram 2048
+  ```
+
 - **Flint again.** Create the model once with
   `ollama create memauthy-flint-1.1-64k -f configs/pilot-flint-64k.Modelfile`, and use
   `configs/pilot-flint-local-v0.5.yaml` in the commands above.
