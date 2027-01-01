@@ -214,3 +214,27 @@ def test_a_missing_server_or_model_is_reported_before_the_start(
         settings = RelayConfig.model_validate({**raw, "routes": {"gpt-5": {**route, "url": url}}})
         with pytest.raises(launcher.LaunchError, match=message):
             launcher.relay_models(settings)
+
+
+def test_the_context_of_a_llama_cpp_server_is_checked_and_recorded(
+    launcher: Any,
+    model: FakeModel,  # noqa: F811
+) -> None:
+    def start(context: int) -> Any:
+        url = f"http://127.0.0.1:{model.server_address[1]}/v1"
+        route = {"url": url, "model": "real-model", "context_tokens": context}
+        routes = {"gpt-5": route | {"max_output_tokens": 100}}
+        settings = RelayConfig.model_validate({"port": free_port(), "routes": routes})
+        return launcher.relay_models(settings)["gpt-5"]
+
+    assert "server" not in start(4096)  # another server, for example Ollama
+    model.props = {
+        "build_info": "b1-abc",
+        "model_path": "C:/models/real.gguf",
+        "default_generation_settings": {"n_ctx": 4096},
+        "total_slots": 1,
+    }
+    expected = {"build": "b1-abc", "file": "real.gguf", "context_tokens": 4096, "slots": 1}
+    assert start(4096)["server"] == expected
+    with pytest.raises(launcher.LaunchError, match="4096 tokens, but the config expects 8192"):
+        start(8192)

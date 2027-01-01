@@ -42,6 +42,7 @@ class FakeModel(ThreadingHTTPServer):
         self.raw: bytes | None = None
         self.redirect: str | None = None
         self.cuts_prompts = False
+        self.props: dict[str, Any] | None = None  # the page that only llama.cpp has
         self.reply: dict[str, Any] = {
             "model": "real-model",
             "provider": "P",
@@ -58,8 +59,9 @@ class _FakeHandler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         self.server.gets += 1
-        data = json.dumps({"data": [{"id": "real-model"}]}).encode()
-        self.send_response(200)
+        page = self.server.props if self.path == "/props" else {"data": [{"id": "real-model"}]}
+        data = json.dumps(page).encode()
+        self.send_response(200 if page else 404)
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
