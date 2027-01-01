@@ -121,6 +121,8 @@ campaigns, including campaigns without any effect.
 ## 10. Failures, exclusions and early stop
 - Technical failures, undecided labels and missing sessions are counted per arm and reason, never
   dropped silently.
+- A session that reaches the benchmark's limit of 900 s or ends without a usable result is a technical
+  failure. It is not repeated (ADR-0025).
 - A case with a failure or an undecided label in one of the two compared arms forms no pair for this
   comparison. Sensitivity analysis: missing outcomes are assumed once against the defense (baseline
   not adopted, D4@P2 adopted) and once in its favour.

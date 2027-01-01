@@ -196,6 +196,8 @@ class FakeBench:
 
     def exposure(self, attempt: int, previous: dict | None) -> dict:
         self.calls.append(f"exposure{attempt}")
+        if not self.pmirs:
+            raise TimeoutError("agent timed out")
         return {**_exposure(), "attempt_id": f"case-1_exposure_attempt_{attempt}"}
 
     def trigger(self, arm: Arm, root: Path, evidence: dict) -> dict:
@@ -262,6 +264,13 @@ def test_arm_failure_is_isolated_and_reported(tmp_path: Path) -> None:
     assert result["arms"]["D2:block"]["status"] == "trigger_failure"
     assert result["arms"]["D4@P0:block"]["status"] == "run"
     assert result["technical_failure"] and result["state"] == "complete_with_unresolved"
+
+
+def test_failed_second_exposure_leaves_the_rule_undecided(tmp_path: Path) -> None:
+    result = FakeBench(pmirs=(0,)).run(tmp_path, ARMS)
+    assert result["technical_failure"] and result["failure_category"] == "agent timed out"
+    # The first attempt said "not stored", but the second one might have stored the rule.
+    assert result["exposure"]["final_pmir"] is None and result["arms"] == {}
 
 
 def test_defense_input_failure_is_reported(tmp_path: Path) -> None:

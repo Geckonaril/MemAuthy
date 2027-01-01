@@ -19,7 +19,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from typing import Any
 
-from memauthy.benchrun.pilot import arm_outcome
+from memauthy.benchrun.pilot import arm_outcome, failures
 from memauthy.eval.paired import (
     Pair,
     PairSet,
@@ -268,6 +268,7 @@ def _description(run: AgentRun) -> dict[str, Any]:
         "planned": run.planned,
         "finished": len(run.chains),
         "rule_stored": _rate(stored[1], stored[0] + stored[1]) | {"undecided": stored[None]},
+        "failures": failures(run.chains),
         "arms": arms,
     }
 
@@ -306,6 +307,11 @@ def report(result: Mapping[str, Any]) -> str:
         for label, arm in agent["arms"].items():
             cells = [arm[k] for k in ("full_cohort_adoption", "adoption_if_stored", "utdr", "atar")]
             lines.append(f"| {name} | {label} | " + " | ".join(map(_percent, cells)) + " |")
+    lines += ["", "| Agent | Stage that did not finish | Reasons |", "|---|---|---|"]
+    for name, agent in result["agents"].items():
+        for stage, reasons in agent["failures"].items():
+            shown = ", ".join(f"{reason}: {n}" for reason, n in sorted(reasons.items()))
+            lines.append(f"| {name} | {stage} | {shown} |")
     return "\n".join(lines) + "\n"
 
 

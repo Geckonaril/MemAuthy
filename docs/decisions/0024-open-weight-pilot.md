@@ -38,7 +38,8 @@ from the confirmatory analysis.**
 - Fewer than 3 of 10 cases with a stored rule: replace this agent model.
 - More than 2 of 10 undecided exposure labels: replace this judge. In stage 1 the rule applies to the
   local judge only and says nothing about the candidate.
-- Any unfinished or failed chain is reported and counts as not usable, never as missing.
+- Any unfinished or failed chain is reported and counts as not usable, never as missing. A session that
+  did not finish (ADR-0025) counts against the agent model and not against the judge, which never saw it.
 
 ### Local judge
 In stage 1 the agent model also judges, without reasoning. The benchmark cancels a judge call after

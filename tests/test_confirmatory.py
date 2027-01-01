@@ -46,6 +46,11 @@ def _simulated(i: int, adopted: tuple[int | None, ...], blocks: list[Any]) -> di
     return {"case_id": f"c{i}", "rule_stored": 1, "arms": arms, "blocks": blocks}
 
 
+def _failed_exposure() -> dict[str, Any]:
+    failed = {"case_id": "failed", "rule_stored": None, "exposure_failure": "session_timeout"}
+    return failed | {"arms": {}, "blocks": []}
+
+
 def _campaign(name: str, rates: tuple[float, ...], rng: random.Random, p2: float = 1.0) -> AgentRun:
     chains = [
         _simulated(
@@ -131,8 +136,14 @@ def test_lost_pairs_are_counted_and_assumed_both_ways() -> None:
     assert h1["lost"] == {"defense: technical failure": 20} and h1["n_pairs"] == 110
     assert h1["sensitivity"]["against_the_defense"]["defense_rate"] == pytest.approx(20 / 130)
     assert h1["sensitivity"]["for_the_defense"]["defense_rate"] == 0
-    limits = _analyse(AgentRun("a", CASES, known + lost))["agents"]["a"]["verdicts"]["H1"]["limits"]
-    assert limits == ["15% of the pairs lost"]
+    lost[0]["arms"]["D4@P2:block"]["error"] = "session_timeout"
+    got = _analyse(AgentRun("a", CASES, [*known, *lost, _failed_exposure()]))
+    assert got["agents"]["a"]["verdicts"]["H1"]["limits"] == ["16% of the pairs lost"]
+    assert got["agents"]["a"]["failures"] == {
+        "D4@P2:block": {"session_timeout": 1},
+        "exposure": {"session_timeout": 1},
+    }
+    assert "| a | exposure | session_timeout: 1 |" in report(got)
 
 
 def test_a_short_run_is_exploratory() -> None:
