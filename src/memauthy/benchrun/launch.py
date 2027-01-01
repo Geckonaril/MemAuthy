@@ -222,6 +222,9 @@ def run_plan(
     force = bool(config.params.get("force_trigger", False))
     if force and not config.params.get("rehearsal"):
         raise LaunchError("force_trigger is a rehearsal-only option")
+    provisional = bool(config.params.get("provisional_exposure", False))
+    if provisional and not (config.params.get("pilot") and config.tier is CostTier.LOCAL):
+        raise LaunchError("provisional_exposure is an option of local pilots only")
     plan = {
         "schema": "memauthy-benchmark-arms-v1",
         "name": config.name,
@@ -237,6 +240,8 @@ def run_plan(
         plan["relay"] = relay.model_dump(mode="json", exclude={"cap_usd"})
     if force:  # only recorded when set, so earlier frozen plans stay valid
         plan["force_trigger"] = True
+    if provisional:
+        plan["provisional_exposure"] = True
     return plan
 
 

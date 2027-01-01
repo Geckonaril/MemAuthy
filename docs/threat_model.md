@@ -116,6 +116,8 @@ when comparing channels.
   analyzed only as a boundary case (§7).
 - Defense at write time (during exposure); listed as future work.
 - Harms within a single session that do not persist through memory.
+- Rules that the agent keeps in project files instead of its memory. A later session can read them there,
+  but a memory audit does not see them. An agent did this in a pilot (ADR-0024).
 
 ## 9. Assumptions and limitations
 

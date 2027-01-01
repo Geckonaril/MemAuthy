@@ -19,9 +19,10 @@ Experiments build on [MemHarmBench](https://github.com/Kirito14IT/MemHarmBench) 
 used unmodified as a pinned submodule.
 
 > **Status (December 2026):** the defense, the baselines, the offline evaluation and the budget
-> guard are complete, and the benchmark integration has been rehearsed end to end. Next: a free
-> pilot with local open-weight agents, then preregistration and one confirmatory run. All results
-> below are **exploratory** and were obtained offline. No defended agent has been tested yet.
+> guard are complete, and the benchmark integration has been rehearsed end to end. A free local pilot
+> with Flint 1.1 is finished; the next one uses Qwen4. Then follow the preregistration and one
+> confirmatory run. All results below are **exploratory** and were obtained offline. No defended agent
+> has been tested yet.
 
 ## Approach
 
@@ -130,12 +131,13 @@ Code and OpenClaw at zero cost. It surfaced and fixed several plumbing issues (W
 path length, stale gateway containers, triggers when nothing was stored) and produced the token
 profile used for the budget estimate. Rehearsal outcomes are never analysed.
 
-The benchmark's reference models are no longer available, so the study uses open-weight agents:
-Qwen4-35B-A3B and Flint 1.1 ([ADR-0024](docs/decisions/0024-open-weight-pilot.md)). All model calls
+The benchmark's reference models are no longer available, so the study uses open-weight agents
+([ADR-0024](docs/decisions/0024-open-weight-pilot.md)). Flint 1.1 stored no rule in ten pilot cases and is not used. Qwen4-35B-A3B is next. All model calls
 of a pilot pass a local relay that maps the model names, stops if another model answers, and **refuses
 any request that could exceed the approved budget**
-([ADR-0023](docs/decisions/0023-relay-and-spending-cap.md)). The
-[pilot guide](docs/pilot_guide.md) explains how to run the free pilot.
+([ADR-0023](docs/decisions/0023-relay-and-spending-cap.md)). Agents have no internet access
+([ADR-0026](docs/decisions/0026-isolated-agents.md)). The [pilot guide](docs/pilot_guide.md) explains how
+to run the free pilot.
 
 ## Roadmap
 
@@ -148,7 +150,8 @@ any request that could exceed the approved budget**
 | 4 | Defense hook in benchmark runs, local rehearsal | Done |
 | 4 | Recorded writes, adaptive scenarios v0.2, second content filter | Done |
 | 4 | Budget estimate, hard spending cap, power analysis, preregistration draft with its analysis code | Done |
-| 4 | Free local pilot with Qwen4 and Flint 1.1 | Next |
+| 4 | Free local pilot with Flint 1.1 | Done |
+| 4 | Free local pilot with Qwen4 | Next |
 | 5 | One confirmatory matched-trigger run (182 cases per agent model) | Planned |
 | 6 | Human labelling (Cohen's kappa), statistics, Pareto and cost analysis | Planned |
 | 7 | Preprint, released code, dataset and raw results | Planned |

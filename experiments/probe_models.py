@@ -1,6 +1,6 @@
 """Check in a few minutes whether the models of a pilot config are fast enough (issue #53).
 
-    uv run python experiments/probe_models.py --config configs/pilot-flint-local-v0.1.yaml
+    uv run python experiments/probe_models.py --config configs/pilot-qwen4-local-v0.1.yaml
 
 Sends one agent turn and five judge questions with known answers through the relay. Needs the model
 server and the benchmark's dataset, but not Docker.

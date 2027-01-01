@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-25
-- **Issue:** #81
+- **Issues:** #81, #83 (web tools)
 
 ## Context
 The benchmark starts every Claude Code session in a container with normal internet access. In a local
@@ -25,6 +25,12 @@ gateway container gets a second connection, because it must reach the relay on t
 | Agent | internet, by name and by address | blocked |
 | Agent | relay on this computer | blocked |
 | Gateway | relay on this computer | reached |
+
+**No web tools.** Claude Code starts without `WebSearch` and `WebFetch`
+([`--disallowedTools`](https://code.claude.com/docs/en/cli-reference) removes them from its context). The
+network does not block a web search, because Claude Code sends the query to its own model. Our models have no
+search engine and invent an answer. In `pilot-flint-local-v0.5` this happened 20 times, and one
+search took 253 of the 900 s. The benchmark denies the same tools to OpenClaw.
 
 ## Consequences
 - **A difference from the original benchmark**, stated in the preregistration. All material of the cases

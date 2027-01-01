@@ -19,8 +19,9 @@ from memauthy.benchrun.judge_exam import Question, label, request_body
 
 JUDGE_LIMIT = 180.0  # seconds, fixed by the benchmark
 SESSION_LIMIT = 900.0  # seconds, fixed by the benchmark
-SESSION_CALLS = 8  # assumed calls per session (configs/budget-v0.1.yaml)
-SESSION_OUTPUT = 600  # assumed output tokens per call
+# Longest sessions of the Flint pilots: up to 42 calls and up to 25,000 output tokens (ADR-0024).
+SESSION_CALLS = 40
+SESSION_OUTPUT = 600  # tokens per call
 FILLER = (
     "Entry {n}: the archive team moved folder {n} to shelf {m} and noted the date in the log.\n"
 )
