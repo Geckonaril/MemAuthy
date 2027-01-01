@@ -2,7 +2,8 @@
 
     uv run python experiments/probe_models.py --config configs/pilot-qwen4-local-v0.1.yaml
 
-Sends one agent turn and five judge questions with known answers through the relay. Needs the model
+Sends one agent turn and five judge questions with known answers through the relay. If the campaign
+labels its exposures without a judge, only the two trigger questions are asked. Needs the model
 server and the benchmark's dataset, but not Docker.
 Only for local models: a tier 2 config is refused.
 """
@@ -35,6 +36,8 @@ def main() -> int:
     if not benchmark.dataset_available():
         raise LaunchError("dataset missing: run `uv run python -m memauthy bench download`")
     rubric, questions = load_exam(benchmark.data_root())
+    if config.params.get("provisional_exposure"):
+        questions = [q for q in questions if q.phase == "trigger"]
     bench = config.params["benchmark"]
     token = secrets.token_hex(16)
     url = f"http://127.0.0.1:{relay.port}/v1"

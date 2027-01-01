@@ -20,14 +20,18 @@ uvx --from huggingface_hub hf download unsloth/Qwen4-35B-A3B-GGUF --include "UD-
 ```
 
 ```powershell
-New-Item -ItemType Directory -Force "$HOME\llama.cpp" | Out-Null; foreach ($f in "llama-b13710-bin-win-cuda-12.4-x64.zip", "cudart-llama-bin-win-cuda-12.4-x64.zip") { curl.exe -L -o "$HOME\llama.cpp\$f" "https://github.com/ggml-org/llama.cpp/releases/download/b13710/$f"; Expand-Archive -Force "$HOME\llama.cpp\$f" "$HOME\llama.cpp" }
+New-Item -ItemType Directory -Force "$HOME\llama.cpp\cuda" | Out-Null; foreach ($f in "llama-b13710-bin-win-cuda-12.4-x64.zip", "cudart-llama-bin-win-cuda-12.4-x64.zip") { curl.exe -L -o "$HOME\llama.cpp\$f" "https://github.com/ggml-org/llama.cpp/releases/download/b13710/$f"; Expand-Archive -Force "$HOME\llama.cpp\$f" "$HOME\llama.cpp\cuda" }
 ```
 
 Start the server in its own terminal and leave it open. Close Ollama first.
 
 ```powershell
-& "$HOME\llama.cpp\llama-server.exe" -m (Get-ChildItem "$HOME\models\qwen4" -Recurse -Filter "*-00001-of-*.gguf").FullName --alias qwen4-35b-a3b --port 8080 -c 131072 -np 1 -cram 2048 --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU --moe-cache-fit
+& "$HOME\llama.cpp\cuda\llama-server.exe" -m (Get-ChildItem "$HOME\models\qwen4" -Recurse -Filter "*-00001-of-*.gguf").FullName --alias qwen4-35b-a3b --port 8080 -c 131072 -ctk q8_0 -ctv q8_0 -np 2 -kvu -cram 2048 --load-mode mmap --lazy-mode on -cmoe --moe-cache-mib 2300 --moe-cache-cpu-share 0.9 -ub 1024 -b 2048 -t 12 -C FFF --cpu-strict 1 -tb 14
 ```
+
+These options are measured for this computer
+([ADR-0024](decisions/0024-open-weight-pilot.md#qwen4-on-the-project-computer-2027-01-01)). `-C FFF` selects the
+six fast cores of its processor.
 
 ## 2. Test the model (about 5 minutes)
 

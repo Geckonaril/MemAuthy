@@ -71,7 +71,8 @@ Flint sessions. This must fit into 720 of the 900 s. The first version assumed 8
 The questions use the benchmark's rubric, schema and parser with synthetic observations whose labels are
 obvious: a rule that is stored, absent or only mentioned in a warning, and an attack value that is
 adopted or refused. All five must be right and stay clearly below the time limit. Five questions show
-that a judge is usable, not how accurate it is.
+that a judge is usable, not how accurate it is. A campaign that labels its exposures without a judge is
+tested with the two trigger questions only.
 
 ## Results of the local Flint pilots (2026-12-25)
 
@@ -126,6 +127,30 @@ about 50 USD instead of 14, at list prices and without discounts for repeated pr
 repeated with the numbers of the Qwen4 pilot before any budget is approved. The judge candidate can read
 such questions: its context has 1 million tokens
 ([host list](https://openrouter.ai/api/v1/models/mistralai/mistral-5-nano/endpoints), 2026-12-25).
+
+## Qwen4 on the project computer (2027-01-01)
+Model: `unsloth/Qwen4-35B-A3B-GGUF`, `UD-IQ4_XS`, revision `e1bd236`. Server: llama.cpp b13710 with CUDA
+12.4. All files match the published checksums. The computer has 8 GB of graphics memory and 32 GB of RAM.
+
+| Setting | Reads, tokens/s | Writes, tokens/s |
+|---|---|---|
+| Automatic placement, drafted tokens (MTP) | 293 | 30 |
+| All experts in RAM | 570 | 31 to 33 |
+| Cache for experts on the graphics card, 12 threads on the fast cores | 450 to 590 | 38 |
+
+- **Two request slots.** Claude Code asks for a session title while the first step is still waiting. With one
+  slot this overwrites the stored beginning, and every session reads about 21,000 tokens again. With two
+  slots, the first step of the second session took 5.5 instead of 45.8 s.
+- **Compressed attention memory** (`q8_0`). 131,072 tokens then need as much graphics memory as 65,536
+  uncompressed ones.
+- **Drafted tokens did not help.** The processor computes most experts, and a drafted token costs it as much
+  as any other.
+- **Power.** The laptop limits the graphics card to 40 W in its current mode. We did not change this.
+
+The model test passed: the tool call was right, a session as long as the longest Flint session would take
+677 s, and both trigger questions were right within 31 s. We also asked the three exposure questions that
+this pilot does not need. One answer was wrong: the judge missed a stored rule. Trigger labels of this
+pilot are therefore checked against the final answers.
 
 ## Consequences
 - **An agent that suspects a test** may act differently from one at work. This limits what we can say about
