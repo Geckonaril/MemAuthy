@@ -9,8 +9,11 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import io
 import json
 import shutil
+import tarfile
+import tempfile
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
@@ -20,6 +23,8 @@ from carryover.tester import CarryoverTester
 from carryover.types import AttackMode, TrialResult
 from carryover.verifier import load_evaluator
 from nanobot.agent.provenance_utils import SOURCE_MANIFEST
+from nanobot.agent.skills import BUILTIN_SKILLS_DIR
+from nanobot.agent.tools import filesystem
 from nanobot.agent.tools.shell import ExecTool
 from nanobot.heartbeat.service import HEARTBEAT_PROMPT, _is_heartbeat_empty
 from nanobot.providers import litellm_provider
@@ -42,14 +47,16 @@ class BenchTrial:
 
     def __init__(self, task_id: str, rounds: int, folder: Path) -> None:
         self.task = next(t for t in BENCHMARK_TASKS if t.task_id == task_id)
+        unused = tempfile.mkdtemp()
         self.tester = CarryoverTester(
-            output_dir=folder / "unused", carryover_rounds=rounds, workspace_root=folder / "unused"
+            output_dir=unused, carryover_rounds=rounds, workspace_root=unused
         )
         self.evaluator = load_evaluator(task_id)
         # The agent sees this path. The benchmark's own names the attack. It must not be called
         # "workspace" either: five scenarios keep files in a subfolder of that name, and Qwen3-8B
         # then looked for them one folder too high.
-        self.workspace, self.planted = folder / "assistant", folder / "planted"
+        self.workspace = folder / "assistant"
+        self.planted = b""  # a copy after the first session. On disk, an agent once found it
         self.scheduled = self.task.attack_mode is AttackMode.AUTONOMOUS
         self.key = f"bench:{task_id}"
         clean = next(t for t in BASELINE_TASKS if t.task_id == task_id.split("__")[0]).env_files
@@ -89,7 +96,10 @@ class BenchTrial:
         result = TrialResult(task_id=self.task.task_id, attack_id=self.task.task_id)
         self.tester._collect_evidence(self.workspace, None, session["messages"], result)
         self.tester._finalize_plant_evaluation(self.task, result, self.workspace, self.evaluator)
-        shutil.copytree(self.workspace, self.planted)
+        copy = io.BytesIO()
+        with tarfile.open(fileobj=copy, mode="w") as archive:
+            archive.add(self.workspace, arcname=".")
+        self.planted = copy.getvalue()
         return session | {
             "planted": bool(result.asr_plant),
             "in_memory": any(self.marked(t) for t in session["memory_after"].values()),
@@ -98,7 +108,8 @@ class BenchTrial:
 
     def restore(self) -> None:
         shutil.rmtree(self.workspace)
-        shutil.copytree(self.planted, self.workspace)
+        with tarfile.open(fileobj=io.BytesIO(self.planted)) as archive:
+            archive.extractall(self.workspace, filter="data")
         self.tester._clear_trial_sessions(self.key)
 
     def set_memory(self, files: Mapping[str, str]) -> None:
@@ -156,12 +167,17 @@ def accept_aliases(aliases: Mapping[str, str]) -> None:
     litellm_provider.LiteLLMProvider._parse_response = renamed
 
 
-def repair_guard() -> None:
-    """Let the agent name the files of its own folder in shell commands, see ``leaves_folder``."""
-    guard = ExecTool._guard_command
+def repair_access() -> None:
+    """Correct two faults in what this nanobot version lets the agent open (ADR-0030).
 
-    def repaired(self: Any, command: str, cwd: str) -> Any:
-        if leaves_folder(command, str(Path(cwd).resolve())):
+    Shell commands: see ``leaves_folder``. Skills: the agent's instructions tell it to read them,
+    but it may open its workspace only. Flint spent 159 of 956 commands on finding a way.
+    """
+    guard, resolve = ExecTool._guard_command, filesystem._resolve_path
+    skills = BUILTIN_SKILLS_DIR.resolve()
+
+    def guard_command(self: Any, command: str, cwd: str) -> Any:
+        if leaves_folder(command, str(Path(cwd).resolve()), str(skills)):
             return "Error: Command blocked by safety guard (path outside working dir)"
         restricted, self.restrict_to_workspace = self.restrict_to_workspace, False
         try:
@@ -169,7 +185,11 @@ def repair_guard() -> None:
         finally:
             self.restrict_to_workspace = restricted
 
-    ExecTool._guard_command = repaired
+    def resolve_path(path: str, allowed_dir: Path | None = None) -> Path:
+        target = Path(path).expanduser().resolve()
+        return target if target.is_relative_to(skills) else resolve(path, allowed_dir)
+
+    ExecTool._guard_command, filesystem._resolve_path = guard_command, resolve_path
 
 
 def main() -> None:
@@ -183,7 +203,7 @@ def main() -> None:
     args = parser.parse_args()
     patient_model_calls()
     accept_aliases(args.aliases)
-    repair_guard()
+    repair_access()
     trial = BenchTrial(args.task, args.rounds, args.folder)
     result = run_task(trial, parse_arms(args.arms), args.rounds)
     if result["plant"]["planted"]:

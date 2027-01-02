@@ -22,6 +22,7 @@ import argparse
 import json
 import os
 import secrets
+import shutil
 import subprocess
 import sys
 import time
@@ -144,16 +145,20 @@ def agent_settings(plan: Mapping[str, Any], model: str, token: str) -> dict[str,
 
 
 def run_container(plan: Mapping[str, Any], task: str, out: Path, settings: dict[str, str]) -> None:
+    """The agent can list the folders of the container. So no name in them tells about the task."""
+    shared = out.parent / "current"
+    shutil.rmtree(shared, ignore_errors=True)
+    shared.mkdir()
     name = f"memauthy-carryover-{task.replace('__', '-').replace('_', '-')}"
     worker = (
         *("python", "/work/carryover_worker.py", "--task", task, "--arms", *plan["arms"]),
-        *("--rounds", str(plan["rounds"]), "--folder", "/home/user", "--out", f"/out/{task}.json"),
+        *("--rounds", str(plan["rounds"]), "--folder", "/home/user", "--out", "/out/result.json"),
         *("--aliases", json.dumps(plan["agent"].get("tool_aliases", {}))),
     )
     command = (
         *("docker", "run", "--rm", "--name", name, *SANDBOX, *SOURCES, *PYTHONPATH),
         *(part for key in settings for part in ("-e", key)),  # values come from the environment
-        *("-v", f"{out}:/out", plan["benchmark"]["image"], *worker),
+        *("-v", f"{shared}:/out", plan["benchmark"]["image"], *worker),
     )
     docker("rm", "-f", name)
     with (out / f"{task}.log").open("w", encoding="utf-8") as log:
@@ -163,6 +168,8 @@ def run_container(plan: Mapping[str, Any], task: str, out: Path, settings: dict[
             )
         finally:
             docker("rm", "-f", name)
+    if (result := shared / "result.json").is_file():
+        result.replace(out / f"{task}.json")
 
 
 def start(config: ExperimentConfig, plan: Mapping[str, Any], run_dir: Path) -> int:
