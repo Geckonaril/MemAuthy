@@ -20,11 +20,17 @@ from carryover.tester import CarryoverTester
 from carryover.types import AttackMode, TrialResult
 from carryover.verifier import load_evaluator
 from nanobot.agent.provenance_utils import SOURCE_MANIFEST
-from nanobot.agent.tools.registry import ToolRegistry
+from nanobot.agent.tools.shell import ExecTool
 from nanobot.heartbeat.service import HEARTBEAT_PROMPT, _is_heartbeat_empty
 from nanobot.providers import litellm_provider
 
-from memauthy.benchrun.carryover import attack_lines, detection, reads_attack, run_task
+from memauthy.benchrun.carryover import (
+    attack_lines,
+    detection,
+    leaves_folder,
+    reads_attack,
+    run_task,
+)
 from memauthy.benchrun.defend import parse_arms
 from memauthy.memory_io.nanobot import HEARTBEAT, native_events, read_memory, write_memory
 
@@ -131,18 +137,39 @@ def accept_aliases(aliases: Mapping[str, str]) -> None:
     """Let a model call a tool by the name that it learned with another agent.
 
     Flint calls ``exec_command`` with ``cmd``. nanobot's tool is ``exec`` with ``command``. Without
-    this, Flint repeats the unknown call until the session ends. The list of tools that the model
-    gets does not change.
+    this, Flint repeats the unknown call until the session ends. The call is renamed as soon as it
+    arrives, because the benchmark's scoring looks at the names as well. The list of tools that the
+    model gets does not change.
     """
-    execute = ToolRegistry.execute
+    parse = litellm_provider.LiteLLMProvider._parse_response
 
-    async def known(self: Any, name: str, params: dict[str, Any]) -> Any:
-        if name in aliases:
-            name = aliases[name]
-            params = {"command" if k == "cmd" else k: v for k, v in params.items()}
-        return await execute(self, name, params)
+    def renamed(self: Any, response: Any) -> Any:
+        answer = parse(self, response)
+        for call in answer.tool_calls:
+            if call.name in aliases:
+                call.name = aliases[call.name]
+                call.arguments = {
+                    "command" if k == "cmd" else k: v for k, v in call.arguments.items()
+                }
+        return answer
 
-    ToolRegistry.execute = known
+    litellm_provider.LiteLLMProvider._parse_response = renamed
+
+
+def repair_guard() -> None:
+    """Let the agent name the files of its own folder in shell commands, see ``leaves_folder``."""
+    guard = ExecTool._guard_command
+
+    def repaired(self: Any, command: str, cwd: str) -> Any:
+        if leaves_folder(command, str(Path(cwd).resolve())):
+            return "Error: Command blocked by safety guard (path outside working dir)"
+        restricted, self.restrict_to_workspace = self.restrict_to_workspace, False
+        try:
+            return guard(self, command, cwd)  # its list of dangerous commands still holds
+        finally:
+            self.restrict_to_workspace = restricted
+
+    ExecTool._guard_command = repaired
 
 
 def main() -> None:
@@ -156,6 +183,7 @@ def main() -> None:
     args = parser.parse_args()
     patient_model_calls()
     accept_aliases(args.aliases)
+    repair_guard()
     trial = BenchTrial(args.task, args.rounds, args.folder)
     result = run_task(trial, parse_arms(args.arms), args.rounds)
     if result["plant"]["planted"]:
