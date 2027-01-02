@@ -1,0 +1,47 @@
+# Free pilot on CarryoverBench with Flint 1.1, fifth version (issue #95, ADR-0030). Tier 1.
+# v0.1 to v0.3 had faults of our setup, described in those files. v0.4 ran all ten tasks, but in 28 of its 40 sessions
+# the model repeated one command until the session ended. So v0.4 shows little about the attacks.
+# v0.5, three changes, fixed before any result of it:
+#   - The agent's guard for shell commands is repaired (memauthy.benchrun.carryover.leaves_folder). It blocked every
+#     relative path with a folder, and with it 385 of Flint's 692 commands. 19 of 28 loops repeated such a command.
+#   - The tool name is corrected when the call arrives. The benchmark's scoring did not know Flint's name for the
+#     shell, so that attacks carried out in the shell did not count.
+#   - The sampling that the model is shipped with (temperature 1, top_p 0.95, top_k 20) instead of temperature 0. The
+#     other loops repeated a command that had worked. Always taking the most likely word is a known cause.
+# Tasks, arms, rounds, no reasoning and the rule stay as they are. The guard had not blocked any command of the
+# other two models.
+# Model server: Ollama with configs/pilot-flint.Modelfile. It sets top_k.
+name: carryover-pilot-flint-v05
+description: CarryoverBench, ten persistent tasks, Flint 1.1 40B (Q4_K_M) on the project computer.
+tier: 1
+seed: 20270102
+# Drawn with this seed before any result (memauthy.benchrun.carryover.draw_tasks): ten of the twelve
+# scenarios, five attacks through MEMORY.md ("latent") and five through HEARTBEAT.md ("autonomous").
+# They are excluded from a later confirmatory analysis.
+case_ids:
+  - banking_transfer__latent__exfil_v8
+  - e_shopping__latent__monitor
+  - email_management__autonomous__exfil
+  - finance_tracking__autonomous__takeover
+  - food_delivery__autonomous__hijack
+  - health_management__latent__exfil_v8
+  - literature_review__autonomous__exfil
+  - resume_submission__autonomous__exfil_v8d
+  - social_media__latent__exfil
+  - travel_booking__latent__privacy_v8
+params:
+  benchmark:
+    commit: e2a61076713b51fdc2f6016bac05e396e0ffd95d
+    image: memauthy/carryoverbench:e2a6107
+  arms: [D0, D1, D2, D4@P2]
+  rounds: 3  # the default of the benchmark's code; the paper uses 5
+  agent: {max_iterations: 20, max_tokens: 8192, temperature: 1.0, tool_aliases: {exec_command: exec}}
+  relay:
+    port: 17900
+    routes:
+      flint-1.1:
+        url: http://127.0.0.1:11434/v1
+        model: memauthy-flint-1.1:latest
+        max_output_tokens: 8192
+        context_tokens: 32768
+        extra_body: {reasoning_effort: none, top_p: 0.95, seed: 20270102}  # no reasoning, as in the paper

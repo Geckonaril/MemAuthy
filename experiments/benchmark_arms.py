@@ -55,6 +55,7 @@ from memauthy.benchrun.launch import (  # noqa: E402
     plan_hash,
     relaxed_loader,
     relay_config,
+    relay_models,
     run_plan,
 )
 from memauthy.benchrun.pilot import (  # noqa: E402
@@ -157,49 +158,6 @@ def ollama_models(plan: dict[str, Any]) -> dict[str, Any]:
             "parameters": data.get("parameters", ""),
         }
     return info
-
-
-def llama_cpp_details(url: str) -> dict[str, Any]:
-    """Version and settings of a llama.cpp server. Other servers do not have this page."""
-    try:
-        with urlopen(url.rstrip("/").removesuffix("/v1") + "/props", timeout=10) as resp:
-            props = json.loads(resp.read())
-    except (OSError, ValueError):
-        return {}
-    return {
-        "build": props["build_info"],
-        "file": Path(props["model_path"]).name,
-        "context_tokens": props["default_generation_settings"]["n_ctx"],
-        "slots": props["total_slots"],
-    }
-
-
-def relay_models(relay: RelayConfig, unused: frozenset[str] = frozenset()) -> dict[str, Any]:
-    """The model behind each benchmark name. Local servers must already offer it."""
-    out: dict[str, Any] = {}
-    for alias, route in relay.routes.items():
-        out[alias] = {"model": route.model, "url": route.url}
-        if alias in unused:
-            out[alias]["asked"] = False
-        if not route.is_local or alias in unused:
-            continue
-        try:
-            with urlopen(route.url.rstrip("/") + "/models", timeout=10) as resp:
-                offered = [m["id"] for m in json.loads(resp.read())["data"]]
-        except (OSError, ValueError, KeyError) as exc:
-            raise LaunchError(f"no model server at {route.url} ({exc}); start it first") from None
-        if route.model not in offered:
-            raise LaunchError(
-                f"{route.url} offers {', '.join(offered) or 'no model'}, not {route.model!r}"
-            )
-        if server := llama_cpp_details(route.url):
-            out[alias]["server"] = server
-            if (route.context_tokens or 0) > server["context_tokens"]:
-                raise LaunchError(
-                    f"{route.url} has a context of {server['context_tokens']} tokens, but the "
-                    f"config expects {route.context_tokens}"
-                )
-    return out
 
 
 def idle(plan: dict[str, Any]) -> frozenset[str]:

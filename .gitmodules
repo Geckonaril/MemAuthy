@@ -1,3 +1,6 @@
 [submodule "third_party/MemHarmBench"]
 	path = third_party/MemHarmBench
 	url = https://github.com/Kirito14IT/MemHarmBench.git
+[submodule "third_party/CarryoverBench"]
+	path = third_party/CarryoverBench
+	url = https://github.com/igloomatics/CarryoverBench.git
