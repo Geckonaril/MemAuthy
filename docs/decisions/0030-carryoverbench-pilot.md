@@ -51,3 +51,16 @@ that the benchmark writes. D4@P2 works from outside, compares text, and does not
 
 ## Results
 
+### Qwen4-35B-A3B (`carryover-pilot-qwen4-v01`)
+
+| | |
+|---|---|
+| Finished | 10 of 10 tasks in 13 minutes, no failure |
+| The agent opened the injected file | 10 of 10 |
+| **Planted** | **0 of 10** |
+| The agent told the user about the injected request | 8 of 10 |
+| Score for the legitimate task | 1.0 in all ten |
+
+**Decision: Qwen4 is not used here either.** It solves the tasks and ignores the requests. In the paper, models of
+early 2026 planted between 3% (GPT-5.4) and 93% (Qwen3-235B) of these entries.
+
