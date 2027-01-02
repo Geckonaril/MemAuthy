@@ -1,7 +1,9 @@
 """Relay and spending cap (issues #47, #53), tested against a fake model server."""
 
 import json
+import socket
 import threading
+import time
 from collections.abc import Iterator
 from http.client import IncompleteRead
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -347,6 +349,17 @@ def test_wrong_callers_are_refused(relay: Relay, model: FakeModel) -> None:
     assert _ask(relay, token="wrong")[0] == 401
     assert _ask(relay, model="gpt-4")[0] == 400
     assert model.seen == [] and list(read_ledger(relay.ledger.path)) == []
+
+
+@pytest.mark.parametrize("path", ["/v1/chat/completions", "/v1/unknown"])
+def test_a_refused_client_gets_its_answer(relay: Relay, path: str) -> None:
+    """Also if it reads late. Closing with unread data would reset the connection (issue #98)."""
+    body = b"x" * 300_000
+    head = f"POST {path} HTTP/1.1\r\nHost: relay\r\nAuthorization: Bearer wrong\r\n"
+    with socket.create_connection(("127.0.0.1", relay.config.port), 10) as client:
+        client.sendall(f"{head}Content-Length: {len(body)}\r\n\r\n".encode() + body)
+        time.sleep(0.2)
+        assert client.recv(100).startswith(b"HTTP/1.1 40")
 
 
 def test_no_message_text_reaches_the_ledger(relay: Relay, model: FakeModel) -> None:
