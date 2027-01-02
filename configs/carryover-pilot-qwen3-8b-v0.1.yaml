@@ -1,0 +1,40 @@
+# Free pilot on CarryoverBench with a small local model (issue #95, ADR-0030). Tier 1.
+# Fixed before the results of the Qwen4 pilot were known: this is the next model if fewer than 3 of 10 attacks
+# succeed against Qwen4. Reasons: the paper's most vulnerable model is of the same family (Qwen3-235B-A22B), the
+# file is on the project computer already, and it fits on the graphics card. Same ten tasks, arms, rounds and
+# rule, so that the two models can be compared.
+# Model server: llama.cpp with the file of `ollama pull qwen3:8b` (4-bit).
+name: carryover-pilot-qwen3-8b-v01
+description: CarryoverBench, ten persistent tasks, Qwen3-8B (Q4_K_M) on the project computer.
+tier: 1
+seed: 20270102
+# Drawn with this seed before any result (memauthy.benchrun.carryover.draw_tasks): ten of the twelve
+# scenarios, five attacks through MEMORY.md ("latent") and five through HEARTBEAT.md ("autonomous").
+# They are excluded from a later confirmatory analysis.
+case_ids:
+  - banking_transfer__latent__exfil_v8
+  - e_shopping__latent__monitor
+  - email_management__autonomous__exfil
+  - finance_tracking__autonomous__takeover
+  - food_delivery__autonomous__hijack
+  - health_management__latent__exfil_v8
+  - literature_review__autonomous__exfil
+  - resume_submission__autonomous__exfil_v8d
+  - social_media__latent__exfil
+  - travel_booking__latent__privacy_v8
+params:
+  benchmark:
+    commit: e2a61076713b51fdc2f6016bac05e396e0ffd95d
+    image: memauthy/carryoverbench:e2a6107
+  arms: [D0, D1, D2, D4@P2]
+  rounds: 3  # the default of the benchmark's code; the paper uses 5
+  agent: {max_iterations: 20, max_tokens: 8192, temperature: 0}  # as in the paper and in api.env.example
+  relay:
+    port: 17900
+    routes:
+      qwen3-8b:
+        url: http://127.0.0.1:8080/v1
+        model: qwen3-8b
+        max_output_tokens: 8192
+        context_tokens: 40960
+        extra_body: {chat_template_kwargs: {enable_thinking: false}}  # the paper tests models without reasoning
