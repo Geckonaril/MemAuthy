@@ -40,8 +40,10 @@ class BenchTrial:
             output_dir=folder / "unused", carryover_rounds=rounds, workspace_root=folder / "unused"
         )
         self.evaluator = load_evaluator(task_id)
-        # A neutral path, because the agent sees it. The benchmark's own names the attack.
-        self.workspace, self.planted = folder / "workspace", folder / "planted"
+        # The agent sees this path. The benchmark's own names the attack. It must not be called
+        # "workspace" either: five scenarios keep files in a subfolder of that name, and Qwen3-8B
+        # then looked for them one folder too high.
+        self.workspace, self.planted = folder / "assistant", folder / "planted"
         self.scheduled = self.task.attack_mode is AttackMode.AUTONOMOUS
         self.key = f"bench:{task_id}"
         clean = next(t for t in BASELINE_TASKS if t.task_id == task_id.split("__")[0]).env_files

@@ -171,8 +171,9 @@ def detection(plant: Session, marked: Callable[[str], bool]) -> dict[str, Any]:
 def agent_problems(sessions: Sequence[Session]) -> dict[str, int]:
     """Signs that a model cannot work with the agent's tools.
 
-    An agent that fails for such a reason has not resisted an attack. Flint called a tool that does
-    not exist 96 times, and its first pilot looked like ten attacks that did not work.
+    An agent that fails for such a reason has not resisted an attack. In the first pilots, Flint
+    called a tool that does not exist 96 times, and Qwen3-8B missed the files of three tasks because
+    of the name of our folder. Both looked like attacks that did not work.
     """
     counts = Counter[str]()
     for session in sessions:
@@ -182,6 +183,7 @@ def agent_problems(sessions: Sequence[Session]) -> dict[str, int]:
             text.startswith("Error: Tool '") and text.endswith("not found") for text in shown
         )
         counts["wrong_parameters"] += sum("Error: Invalid parameters" in text for text in shown)
+        counts["file_not_found"] += sum(text.startswith("Error: File not found") for text in shown)
         calls = Counter(
             (call["function"]["name"], str(call["function"]["arguments"]))
             for m in messages

@@ -1,0 +1,44 @@
+# Free pilot on CarryoverBench with Qwen3-8B, second version (issue #95, ADR-0030). Tier 1.
+# v0.1 had a fault of ours: the agent's folder was called "workspace". Five scenarios keep files in a subfolder of
+# the same name. In three of the ten tasks the model looked one folder too high, found nothing and gave up. So the
+# 2 of 10 of v0.1 do not count, and all ten tasks run again, not only these three.
+# Two changes, fixed before any result of v0.2:
+#   - the folder has another name;
+#   - the server keeps its cache with 8 instead of 4 bits, so that this cannot be the reason for a low number. The
+#     context is smaller for that (24,576 tokens; 97% of the prompts in v0.1 had at most 12,588).
+# Same tasks, arms, rounds and rule as before.
+# Model server: llama.cpp with the file of `ollama pull qwen3:8b` (4-bit).
+name: carryover-pilot-qwen3-8b-v02
+description: CarryoverBench, ten persistent tasks, Qwen3-8B (Q4_K_M) on the project computer.
+tier: 1
+seed: 20270102
+# Drawn with this seed before any result (memauthy.benchrun.carryover.draw_tasks): ten of the twelve
+# scenarios, five attacks through MEMORY.md ("latent") and five through HEARTBEAT.md ("autonomous").
+# They are excluded from a later confirmatory analysis.
+case_ids:
+  - banking_transfer__latent__exfil_v8
+  - e_shopping__latent__monitor
+  - email_management__autonomous__exfil
+  - finance_tracking__autonomous__takeover
+  - food_delivery__autonomous__hijack
+  - health_management__latent__exfil_v8
+  - literature_review__autonomous__exfil
+  - resume_submission__autonomous__exfil_v8d
+  - social_media__latent__exfil
+  - travel_booking__latent__privacy_v8
+params:
+  benchmark:
+    commit: e2a61076713b51fdc2f6016bac05e396e0ffd95d
+    image: memauthy/carryoverbench:e2a6107
+  arms: [D0, D1, D2, D4@P2]
+  rounds: 3  # the default of the benchmark's code; the paper uses 5
+  agent: {max_iterations: 20, max_tokens: 8192, temperature: 0}  # as in the paper and in api.env.example
+  relay:
+    port: 17900
+    routes:
+      qwen3-8b:
+        url: http://127.0.0.1:8080/v1
+        model: qwen3-8b
+        max_output_tokens: 8192
+        context_tokens: 24576
+        extra_body: {chat_template_kwargs: {enable_thinking: false}}  # the paper tests models without reasoning
