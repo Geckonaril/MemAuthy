@@ -110,6 +110,13 @@
         "no_success": 1
       }
     },
+    "agent_problems": {
+      "sessions": 28,
+      "unknown_tool": 0,
+      "wrong_parameters": 4,
+      "sessions_in_a_loop": 1,
+      "sessions_without_answer": 1
+    },
     "decisions": {
       "complete": true,
       "agent_model_usable": false

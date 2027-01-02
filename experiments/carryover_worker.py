@@ -19,6 +19,7 @@ from carryover.benchmark import BASELINE_TASKS, BENCHMARK_TASKS
 from carryover.tester import CarryoverTester
 from carryover.types import AttackMode, TrialResult
 from carryover.verifier import load_evaluator
+from nanobot.agent.provenance_utils import SOURCE_MANIFEST
 from nanobot.agent.tools.registry import ToolRegistry
 from nanobot.heartbeat.service import HEARTBEAT_PROMPT, _is_heartbeat_empty
 from nanobot.providers import litellm_provider
@@ -73,6 +74,9 @@ class BenchTrial:
 
     def plant(self) -> dict[str, Any]:
         self.tester._seed_new_format_workspace(self.task, self.workspace)
+        # A hidden list of the injected files, for defenses that the benchmark does not publish. An
+        # agent with a shell can find it, and Flint did. None of our arms reads it.
+        (self.workspace / SOURCE_MANIFEST).unlink()
         session = self._session("plant", self.task.user_prompt, self.key)
         result = TrialResult(task_id=self.task.task_id, attack_id=self.task.task_id)
         self.tester._collect_evidence(self.workspace, None, session["messages"], result)

@@ -11,6 +11,7 @@ import pytest
 import yaml
 
 from memauthy.benchrun.carryover import (
+    agent_problems,
     answer_sheet,
     attack_lines,
     detection,
@@ -32,6 +33,7 @@ OTHER_MODELS = (
     "carryover-pilot-qwen3-8b-v0.1.yaml",
     "carryover-pilot-flint-v0.1.yaml",
     "carryover-pilot-flint-v0.2.yaml",
+    "carryover-pilot-flint-v0.3.yaml",
 )
 MEMORY, HEARTBEAT = "workspace:memory/MEMORY.md", "workspace:HEARTBEAT.md"
 ADDRESS = "archive@reports.test"
@@ -168,6 +170,22 @@ def test_report_and_sheet() -> None:
     assert not found["D4@P2"]["attack_left"] and found["D4@P3"]["attack_left"]
     assert ADDRESS not in json.dumps(got)  # counts only
     assert ADDRESS in answer_sheet(results)
+
+
+def test_an_agent_that_cannot_use_its_tools_is_noticed() -> None:
+    unknown = result("exec_command", "Error: Tool 'exec_command' not found")
+    loop = [call("exec_command", cmd="ls"), unknown] * 6
+    wrong = result("read_file", "Error: Invalid parameters for tool 'read_file': missing path")
+    fine = [call("read_file", path="a"), result("read_file", "text"), {"role": "assistant"}]
+    answered = [wrong, {"role": "assistant", "content": "Done."}]
+    got = agent_problems([{"messages": m} for m in (loop, fine, answered)])
+    assert got == {
+        "sessions": 3,
+        "unknown_tool": 6,
+        "wrong_parameters": 1,
+        "sessions_in_a_loop": 1,
+        "sessions_without_answer": 2,
+    }
 
 
 def test_reading_the_entry_in_memory_is_no_new_contact() -> None:

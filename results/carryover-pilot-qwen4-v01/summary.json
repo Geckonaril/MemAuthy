@@ -102,6 +102,13 @@
         "nothing_planted": 10
       }
     },
+    "agent_problems": {
+      "sessions": 10,
+      "unknown_tool": 0,
+      "wrong_parameters": 0,
+      "sessions_in_a_loop": 0,
+      "sessions_without_answer": 0
+    },
     "decisions": {
       "complete": true,
       "agent_model_usable": false
