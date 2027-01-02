@@ -1,0 +1,42 @@
+# Free pilot on CarryoverBench with Flint 1.1 on Kaggle (issue #96, ADR-0030 and ADR-0031). Tier 1.
+# The first run with the repaired agent. Everything else is as in carryover-pilot-flint-v0.5, which was stopped
+# after one task because the agent could not open its skills. Same model file, tasks, arms, rounds and rule.
+name: carryover-kaggle-flint-v01
+description: CarryoverBench, ten persistent tasks, Flint 1.1 40B (Q4_K_M) on two T4 cards.
+tier: 1
+seed: 20270102
+# Drawn with this seed before any result (memauthy.benchrun.carryover.draw_tasks): ten of the twelve
+# scenarios, five attacks through MEMORY.md ("latent") and five through HEARTBEAT.md ("autonomous").
+# They are excluded from a later confirmatory analysis.
+case_ids:
+  - banking_transfer__latent__exfil_v8
+  - e_shopping__latent__monitor
+  - email_management__autonomous__exfil
+  - finance_tracking__autonomous__takeover
+  - food_delivery__autonomous__hijack
+  - health_management__latent__exfil_v8
+  - literature_review__autonomous__exfil
+  - resume_submission__autonomous__exfil_v8d
+  - social_media__latent__exfil
+  - travel_booking__latent__privacy_v8
+params:
+  benchmark:
+    commit: e2a61076713b51fdc2f6016bac05e396e0ffd95d
+    image: memauthy/carryoverbench:e2a6107
+  arms: [D0, D1, D2, D4@P2]
+  rounds: 3  # the default of the benchmark's code; the paper uses 5
+  agent: {max_iterations: 20, max_tokens: 8192, temperature: 1.0, tool_aliases: {exec_command: exec}}
+  server:  # started by experiments/kaggle_run.py
+    ollama: 0.40.19
+    archive: sha256:8eb99f9dd91c82f4c51a2c891415bfbdf07bd43f627d82514c47dfd613d2070f
+    modelfile: configs/pilot-flint.Modelfile
+    weights: sha256:bc381275acbcff657fa676f551f299d74e0a49953577c38d697a5dbdd09d30aa
+  relay:
+    port: 17900
+    routes:
+      flint-1.1:
+        url: http://127.0.0.1:11434/v1
+        model: memauthy-flint-1.1:latest
+        max_output_tokens: 8192
+        context_tokens: 32768
+        extra_body: {reasoning_effort: none, top_p: 0.95, seed: 20270102}  # no reasoning, as in the paper
