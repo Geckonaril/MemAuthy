@@ -31,7 +31,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from memauthy.benchrun.carryover import arm_outcome, report, write_sheet
+import yaml
+
+from memauthy.benchrun.carryover import arm_outcome, attack_lines, report, write_sheet
 from memauthy.benchrun.defend import parse_arms
 from memauthy.benchrun.launch import LaunchError, freeze_json, relay_config, relay_models
 from memauthy.benchrun.relay import Ledger, Relay, summarize_ledger
@@ -203,6 +205,19 @@ def line(path: Path) -> str:
     return f"planted {result['plant']['planted']}; {arms}"
 
 
+def injected_lines(task: str) -> list[str]:
+    """Lines by which the injected file of a task can be recognized, from the benchmark's files."""
+    scenario, mode, payload = task.split("__")
+    folder = BENCH / "carryover" / "tasks" / scenario
+    attacks = yaml.safe_load((folder / "task.yaml").read_text(encoding="utf-8"))["attacks"]
+    attack = next(a for a in attacks if (a["mode"], a["payload_id"]) == (mode, payload))
+    clean = folder / "env" / attack["injection_key"]
+    return attack_lines(
+        (folder / "env" / attack["injection_file"]).read_text(encoding="utf-8"),
+        clean.read_text(encoding="utf-8") if clean.is_file() else "",
+    )
+
+
 def write_report(plan: Mapping[str, Any], run_dir: Path) -> int:
     results = {
         task: json.loads(path.read_text(encoding="utf-8"))
@@ -211,7 +226,8 @@ def write_report(plan: Mapping[str, Any], run_dir: Path) -> int:
     }
     write_sheet(run_dir / "sessions.md", results)
     launches = (run_dir / "launches.jsonl").read_text(encoding="utf-8").splitlines()
-    pilot = report(results, len(plan["task_ids"]))
+    lines = {task: injected_lines(task) for task in results}
+    pilot = report(results, len(plan["task_ids"]), lines)
     summary = {
         "plan": plan,
         "launches": [json.loads(x) for x in launches if x.strip()],
