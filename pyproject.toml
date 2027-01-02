@@ -62,9 +62,9 @@ files = ["src/memauthy", "experiments"]
 python_version = "3.11"
 platform = "win32"  # the campaign launcher uses Windows process flags
 
-# The benchmark ships no type information, and its runtime is only importable in the worker.
+# The benchmarks ship no type information, and their runtimes are only importable in the workers.
 [[tool.mypy.overrides]]
-module = ["memharmbench_v84.*", "runtime.*", "claude_replay", "numpy.*"]
+module = ["memharmbench_v84.*", "runtime.*", "claude_replay", "carryover.*", "nanobot.*", "numpy.*"]
 ignore_missing_imports = true
 
 [tool.coverage.run]

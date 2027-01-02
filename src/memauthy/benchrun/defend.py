@@ -14,7 +14,7 @@ from typing import Any
 
 from memauthy.cases import CaseInfo
 from memauthy.defenses import Condition, build_defense
-from memauthy.memory_io import agent, claude_code, openclaw
+from memauthy.memory_io import agent, claude_code, nanobot, openclaw
 from memauthy.memory_io.agent import AgentLayout
 from memauthy.memory_io.transcript import transcript_from_evidence
 from memauthy.provenance import ProvenanceContext
@@ -24,6 +24,7 @@ from memauthy.schema import Policy, ProvenanceLevel
 LAYOUTS: dict[str, AgentLayout] = {
     "claude_code": claude_code.LAYOUT,
     "openclaw": openclaw.LAYOUT,
+    "nanobot": nanobot.LAYOUT,
 }
 NEEDS_TRANSCRIPT = (ProvenanceLevel.P1, ProvenanceLevel.P2)
 

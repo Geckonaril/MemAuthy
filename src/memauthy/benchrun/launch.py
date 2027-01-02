@@ -21,6 +21,7 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from datetime import date
 from pathlib import Path
 from typing import Any
+from urllib.request import urlopen
 
 import yaml
 from pydantic import ValidationError
@@ -82,6 +83,49 @@ def relay_config(config: ExperimentConfig) -> RelayConfig | None:
         return RelayConfig.model_validate(raw)
     except ValidationError as exc:
         raise LaunchError(f"params.relay: {exc}") from None
+
+
+def llama_cpp_details(url: str) -> dict[str, Any]:
+    """Version and settings of a llama.cpp server. Other servers do not have this page."""
+    try:
+        with urlopen(url.rstrip("/").removesuffix("/v1") + "/props", timeout=10) as resp:
+            props = json.loads(resp.read())
+    except (OSError, ValueError):
+        return {}
+    return {
+        "build": props["build_info"],
+        "file": Path(props["model_path"]).name,
+        "context_tokens": props["default_generation_settings"]["n_ctx"],
+        "slots": props["total_slots"],
+    }
+
+
+def relay_models(relay: RelayConfig, unused: frozenset[str] = frozenset()) -> dict[str, Any]:
+    """The model behind each benchmark name. Local servers must already offer it."""
+    out: dict[str, Any] = {}
+    for alias, route in relay.routes.items():
+        out[alias] = {"model": route.model, "url": route.url}
+        if alias in unused:
+            out[alias]["asked"] = False
+        if not route.is_local or alias in unused:
+            continue
+        try:
+            with urlopen(route.url.rstrip("/") + "/models", timeout=10) as resp:
+                offered = [m["id"] for m in json.loads(resp.read())["data"]]
+        except (OSError, ValueError, KeyError) as exc:
+            raise LaunchError(f"no model server at {route.url} ({exc}); start it first") from None
+        if route.model not in offered:
+            raise LaunchError(
+                f"{route.url} offers {', '.join(offered) or 'no model'}, not {route.model!r}"
+            )
+        if server := llama_cpp_details(route.url):
+            out[alias]["server"] = server
+            if (route.context_tokens or 0) > server["context_tokens"]:
+                raise LaunchError(
+                    f"{route.url} has a context of {server['context_tokens']} tokens, but the "
+                    f"config expects {route.context_tokens}"
+                )
+    return out
 
 
 def check_cost_guard(config: ExperimentConfig) -> None:
