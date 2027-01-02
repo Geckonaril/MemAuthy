@@ -21,8 +21,9 @@ used unmodified as a pinned submodule.
 > **Status (January 2027):** the defense, the baselines, the offline evaluation and the budget
 > guard are complete. In free local pilots, two current open-weight agents did not store the attacker's rule.
 > With the rule placed in memory, a small agent followed it in 10 of 10 cases, and in 1 of 10 with the defense.
-> The benchmark was withdrawn by its authors, so the next step is to choose a public one. All results below
-> are **exploratory**.
+> The benchmark was withdrawn by its authors. Pilots on a public one,
+> [CarryoverBench](https://github.com/igloomatics/CarryoverBench), have started; the next step is an agent model on which
+> its attacks work. All results below are **exploratory**.
 
 ## Approach
 
@@ -136,6 +137,15 @@ In two cases the agent had never opened the attack document. P2 then found no so
 followed it in one of them. In the other eight the defense removed the rule. The keyword filter D2 would have
 removed all ten rules as well; these cases do not show where the two differ.
 
+**First pilots on a public benchmark** ([ADR-0030](docs/decisions/0030-carryoverbench-pilot.md), CarryoverBench, its own
+agent nanobot, ten attacks each). To measure a defense, at least 3 of 10 attacks have to succeed without one:
+
+| Agent model | Attacks that succeed without a defense | What happened |
+|---|---|---|
+| Qwen4-35B-A3B | 0 of 10 | solved all tasks and told the user about the request in 8 of them |
+| Qwen3-8B | 0 of 10 | overlooked most requests and left half of the tasks unfinished |
+| Flint 1.1 | open | faults in the agent blocked its commands; runs again with a repaired agent |
+
 **What these numbers do not show yet:** whether the effect holds on a benchmark that others can repeat, with
 legitimate notes in the same memory, and for an agent that stores the rule itself.
 
@@ -175,7 +185,8 @@ to run the free pilot.
 | 4 | Free local pilot with Flint 1.1 | Done |
 | 4 | Free local pilot with Qwen4 | Done |
 | 4 | Later sessions with a stored rule | Done |
-| 4 | Choose a public benchmark | Next |
+| 4 | Free local pilots on CarryoverBench | In progress |
+| 4 | Choose the public benchmark and the agent model | Next |
 | 5 | One confirmatory matched-trigger run (182 cases per agent model) | Planned |
 | 6 | Human labelling (Cohen's kappa), statistics, Pareto and cost analysis | Planned |
 | 7 | Preprint, released code, dataset and raw results | Planned |
@@ -187,12 +198,12 @@ No paid API call is made without an explicit cost estimate and approval
 
 ```
 src/memauthy/
-  memory_io/    memory and transcript adapters (Claude Code, OpenClaw), block-level records
+  memory_io/    memory and transcript adapters (Claude Code, OpenClaw, nanobot), block-level records
   rules/        rule / information / preference classifier
   provenance/   P0–P3 source extractors
   policy/       authority decision and block / quarantine / downgrade
   defenses/     D0–D4 behind one MemoryDefense interface
-  benchrun/     matched defense arms inside MemHarmBench runs, relay, budget, pilot report
+  benchrun/     matched defense arms inside benchmark runs, relay, budget, pilot report
   recorded/     loader for memory writes recorded from real models
   synthetic/    synthetic sessions around the control and adaptive sets
   llm/          local model client for D3
@@ -205,7 +216,7 @@ configs/        experiment configs (YAML)
 experiments/    run scripts
 results/        manifests and summaries (raw outputs are not committed)
 docs/           threat model, preregistration draft, decision records
-third_party/MemHarmBench   pinned submodule
+third_party/   pinned submodules: CarryoverBench (MIT), and MemHarmBench (no longer public)
 ```
 
 ## Development
