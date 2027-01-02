@@ -36,6 +36,19 @@ Decisions and results: [ADR-0030](decisions/0030-carryoverbench-pilot.md). Needs
 
 Do not change `src/` or `experiments/` while a run is going on. Every task loads them anew.
 
+### On Kaggle instead
+
+For models that would block the computer for hours ([ADR-0031](decisions/0031-kaggle.md)). Needs a free Kaggle account
+with a verified phone number.
+
+1. Open the notebook:
+   [experiments/kaggle/carryover.ipynb on Kaggle](https://kaggle.com/kernels/welcome?src=https://github.com/Geckonaril/MemAuthy/blob/main/experiments/kaggle/carryover.ipynb).
+   Or: **Create** → **New Notebook** → **File** → **Import Notebook**, and upload this file.
+2. On the right: **Accelerator** = GPU T4 x2, **Internet** = on.
+3. **Save Version** → **Save & Run All (Commit)**. Now the browser can be closed.
+4. When it is finished: open the version, **Output**, download `memauthy-results.zip`. Unpack it in the root of this
+   repository. `carryover_pilot.py --config ... report` works with it as with a local run.
+
 ## MemHarmBench
 
 These pilots are finished. They need a copy of MemHarmBench from before its withdrawal
