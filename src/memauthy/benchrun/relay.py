@@ -44,6 +44,7 @@ from memauthy.benchrun.budget import Price
 LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "host.docker.internal"})
 PATHS = ("/v1/chat/completions", "/chat/completions")
 MAX_REQUEST_BYTES = 32 * 1024 * 1024
+MAX_DROPPED_BYTES = 1024 * 1024  # of a refused request
 UPSTREAM_TIMEOUT = 900  # seconds, as in the benchmark
 TEMPLATE_TOKENS = 2000  # tokens that a chat template may add without a byte in the request
 # Requests of agent and judge have 3 to 6 bytes per token. Ollama cuts a prompt that does not fit to
@@ -326,6 +327,7 @@ class _Handler(BaseHTTPRequestHandler):
     server: Relay
     protocol_version = "HTTP/1.1"
     _streaming = False  # the response headers of a stream are out
+    _unread = 0  # bytes of the request that nobody has read yet
 
     def log_message(self, format: str, *args: object) -> None:
         return  # requests must not reach a console or log file
@@ -360,7 +362,9 @@ class _Handler(BaseHTTPRequestHandler):
         self._forward(ref, alias, route, data, stream=bool(payload.get("stream")))
 
     def _body(self) -> dict[str, Any] | None:
-        self.close_connection = True  # the body of a refused request stays unread
+        self.close_connection = True
+        length = self.headers.get("Content-Length", "")
+        self._unread = int(length) if length.isdecimal() else 0
         if self.path not in PATHS:
             self._error(404, "unsupported path")
             return None
@@ -369,12 +373,12 @@ class _Handler(BaseHTTPRequestHandler):
         if not secrets.compare_digest(given.encode(), expected.encode()):
             self._error(401, "unauthorized")
             return None
-        length = self.headers.get("Content-Length", "")
-        if not length.isdigit() or not 0 < int(length) <= MAX_REQUEST_BYTES:
+        if not 0 < self._unread <= MAX_REQUEST_BYTES:
             self._error(413, "invalid request size")
             return None
+        size, self._unread = self._unread, 0
         try:
-            body = json.loads(self.rfile.read(int(length)))
+            body = json.loads(self.rfile.read(size))
         except ValueError:
             body = None
         if not isinstance(body, dict):
@@ -472,6 +476,9 @@ class _Handler(BaseHTTPRequestHandler):
     def _error(self, status: int, message: str) -> None:
         with contextlib.suppress(OSError):
             self._send(status, {"error": {"message": message, "type": "memauthy_relay"}})
+            if self._unread:  # closing now would reset the connection, and the answer be lost
+                self.connection.settimeout(5)
+                self.rfile.read(min(self._unread, MAX_DROPPED_BYTES))
 
     def _send(self, status: int, value: dict[str, Any]) -> None:
         body = json.dumps(value).encode()
