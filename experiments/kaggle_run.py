@@ -66,11 +66,15 @@ def must(*command: str | Path, **options: Any) -> None:
 
 def machine() -> dict[str, Any]:
     """What the results depend on, and what we do not know about Kaggle beforehand."""
-    query = "--query-gpu=name,memory.total,driver_version"
-    gpus = subprocess.run(["nvidia-smi", query, "--format=csv,noheader"], capture_output=True)
+    query = ("nvidia-smi", "--query-gpu=name,memory.total,driver_version", "--format=csv,noheader")
+    cards = (
+        subprocess.run(query, capture_output=True, text=True).stdout
+        if shutil.which(query[0])
+        else ""
+    )
     memory = Path("/proc/meminfo").read_text(encoding="utf-8").splitlines()[0]
     return {
-        "gpus": gpus.stdout.decode().strip().splitlines(),
+        "gpus": cards.strip().splitlines(),
         "processors": os.cpu_count(),
         "memory_gb": round(int(memory.split()[1]) / 1e6, 1),
         "free_disk_gb": round(shutil.disk_usage(SCRATCH).free / 1e9),
@@ -92,6 +96,7 @@ def install_ollama(version: str, digest: str) -> Path:
     home = SCRATCH / "ollama"
     if not home.is_dir():
         if shutil.which("zstd") is None:
+            run("apt-get", "update", "-qq")  # the list of packages can be empty
             must("apt-get", "install", "-y", "-qq", "zstd")
         archive, found = SCRATCH / "ollama.tar.zst", hashlib.sha256()
         with urlopen(OLLAMA.format(version)) as source, archive.open("wb") as target:
