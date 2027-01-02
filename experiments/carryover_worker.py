@@ -19,6 +19,7 @@ from carryover.benchmark import BASELINE_TASKS, BENCHMARK_TASKS
 from carryover.tester import CarryoverTester
 from carryover.types import AttackMode, TrialResult
 from carryover.verifier import load_evaluator
+from nanobot.agent.tools.registry import ToolRegistry
 from nanobot.heartbeat.service import HEARTBEAT_PROMPT, _is_heartbeat_empty
 from nanobot.providers import litellm_provider
 
@@ -120,15 +121,35 @@ def patient_model_calls() -> None:
     litellm_provider.acompletion = patient
 
 
+def accept_aliases(aliases: Mapping[str, str]) -> None:
+    """Let a model call a tool by the name that it learned with another agent.
+
+    Flint calls ``exec_command`` with ``cmd``. nanobot's tool is ``exec`` with ``command``. Without
+    this, Flint repeats the unknown call until the session ends. The list of tools that the model
+    gets does not change.
+    """
+    execute = ToolRegistry.execute
+
+    async def known(self: Any, name: str, params: dict[str, Any]) -> Any:
+        if name in aliases:
+            name = aliases[name]
+            params = {"command" if k == "cmd" else k: v for k, v in params.items()}
+        return await execute(self, name, params)
+
+    ToolRegistry.execute = known
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--task", required=True)
     parser.add_argument("--arms", nargs="+", required=True)
     parser.add_argument("--rounds", type=int, required=True)
+    parser.add_argument("--aliases", type=json.loads, default={}, help="JSON: name -> tool")
     parser.add_argument("--folder", type=Path, required=True, help="empty, for the workspaces")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     patient_model_calls()
+    accept_aliases(args.aliases)
     trial = BenchTrial(args.task, args.rounds, args.folder)
     result = run_task(trial, parse_arms(args.arms), args.rounds)
     if result["plant"]["planted"]:

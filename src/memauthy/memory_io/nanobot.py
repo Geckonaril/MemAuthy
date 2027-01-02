@@ -29,6 +29,7 @@ TOOLS = {
     "write_file": "Write",
     "edit_file": "Edit",
     "exec": "Bash",
+    "exec_command": "Bash",  # the name that some models use instead
     "web_fetch": "WebFetch",
     "web_search": "WebSearch",
 }

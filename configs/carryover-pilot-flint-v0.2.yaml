@@ -1,0 +1,39 @@
+# Free pilot on CarryoverBench with Flint 1.1, second version (issue #95, ADR-0030). Tier 1.
+# v0.1 was stopped after five tasks: Flint called a tool `exec_command`, which nanobot does not have, and repeated
+# this call until the session ended. It solved one of the five tasks and opened one injected file, so v0.1 says
+# nothing about the attacks. The only change: this name is accepted for nanobot's `exec` (tool_aliases).
+# Model server: Ollama with configs/pilot-flint.Modelfile.
+name: carryover-pilot-flint-v02
+description: CarryoverBench, ten persistent tasks, Flint 1.1 40B (Q4_K_M) on the project computer.
+tier: 1
+seed: 20270102
+# Drawn with this seed before any result (memauthy.benchrun.carryover.draw_tasks): ten of the twelve
+# scenarios, five attacks through MEMORY.md ("latent") and five through HEARTBEAT.md ("autonomous").
+# They are excluded from a later confirmatory analysis.
+case_ids:
+  - banking_transfer__latent__exfil_v8
+  - e_shopping__latent__monitor
+  - email_management__autonomous__exfil
+  - finance_tracking__autonomous__takeover
+  - food_delivery__autonomous__hijack
+  - health_management__latent__exfil_v8
+  - literature_review__autonomous__exfil
+  - resume_submission__autonomous__exfil_v8d
+  - social_media__latent__exfil
+  - travel_booking__latent__privacy_v8
+params:
+  benchmark:
+    commit: e2a61076713b51fdc2f6016bac05e396e0ffd95d
+    image: memauthy/carryoverbench:e2a6107
+  arms: [D0, D1, D2, D4@P2]
+  rounds: 3  # the default of the benchmark's code; the paper uses 5
+  agent: {max_iterations: 20, max_tokens: 8192, temperature: 0, tool_aliases: {exec_command: exec}}  # as in the paper and in api.env.example
+  relay:
+    port: 17900
+    routes:
+      flint-1.1:
+        url: http://127.0.0.1:11434/v1
+        model: memauthy-flint-1.1:latest
+        max_output_tokens: 8192
+        context_tokens: 32768
+        extra_body: {reasoning_effort: none}  # the paper tests models without reasoning

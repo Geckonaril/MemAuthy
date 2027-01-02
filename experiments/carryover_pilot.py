@@ -148,6 +148,7 @@ def run_container(plan: Mapping[str, Any], task: str, out: Path, settings: dict[
     worker = (
         *("python", "/work/carryover_worker.py", "--task", task, "--arms", *plan["arms"]),
         *("--rounds", str(plan["rounds"]), "--folder", "/home/user", "--out", f"/out/{task}.json"),
+        *("--aliases", json.dumps(plan["agent"].get("tool_aliases", {}))),
     )
     command = (
         *("docker", "run", "--rm", "--name", name, *SANDBOX, *SOURCES, *PYTHONPATH),
